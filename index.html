@@ -24,12 +24,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system
 body[data-tab=saxophone]{--acc:#c8902a;--accInk:#1a1206;--hl:#f3cf7a;--root:#a0701a}
 body[data-tab=basse]{--acc:#b3261e;--accInk:#fff;--hl:#ffb0a8;--root:#b3261e}
 body[data-tab=partitions]{--acc:#24527a;--accInk:#fff;--hl:#a9c9ec;--root:#24527a}
+body[data-tab=progres]{--acc:#2f6b45;--accInk:#fff;--hl:#a8dcb6;--root:#2f6b45}
 header{background:var(--acc);color:var(--accInk);padding:18px max(4vw,14px) 0;transition:background .3s}
 h1{font:800 clamp(26px,6vw,40px)/1.05 Archivo,system-ui,sans-serif;margin:0;flex:1;text-wrap:balance}
+.tab .sm{display:none}@media(max-width:520px){.tab .lg{display:none}.tab .sm{display:inline}}
 .hd{display:flex;align-items:center;gap:10px;max-width:1000px;margin:0 auto 14px}
 .inst{font:600 14px Archivo,system-ui,sans-serif;min-height:40px;padding:0 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
 .tabs{display:flex;gap:6px;max-width:1000px;margin:0 auto}
-.tab{flex:1;padding:0 4px;font:600 clamp(13px,3.7vw,16px) Archivo,system-ui,sans-serif;min-height:48px;border:0;border-radius:12px 12px 0 0;background:transparent;color:inherit;opacity:.8;cursor:pointer}
+.tab{flex:1;padding:0 2px;font:600 clamp(12px,3.4vw,16px) Archivo,system-ui,sans-serif;min-height:48px;border:0;border-radius:12px 12px 0 0;background:transparent;color:inherit;opacity:.8;cursor:pointer}
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 .tab:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--root);outline-offset:2px}
 main{max-width:1000px;margin:0 auto;padding:16px max(4vw,12px) 60px}
@@ -126,6 +128,7 @@ input[type=search]{flex:1;min-width:180px}
 .scb{padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
 .scb b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
 .scb small{font-size:12px;color:var(--mute)}
+.scb small.st{color:var(--ink);font-weight:600}
 .sca{display:flex;gap:4px}.sca select{flex:1;min-height:36px;font-size:14px;padding:0 6px}
 .sca .ib{min-width:36px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-size:15px}
 .empty{color:var(--mute);font-size:15px;padding:20px 0;text-align:center;grid-column:1/-1}
@@ -157,9 +160,10 @@ body.reading{overflow:hidden}
 <div class="hd"><h1>Boîte à outils musique</h1><button class="inst" id="instBtn" hidden>⬇ Installer l'app</button></div>
 <nav class="tabs" role="tablist">
 <button class="tab" role="tab" data-t="piano">Piano</button>
-<button class="tab" role="tab" data-t="saxophone">Saxophone</button>
+<button class="tab" role="tab" data-t="saxophone"><span class="lg">Saxophone</span><span class="sm">Sax</span></button>
 <button class="tab" role="tab" data-t="basse">Basse</button>
-<button class="tab" role="tab" data-t="partitions">Partitions</button>
+<button class="tab" role="tab" data-t="partitions"><span class="lg">Partitions</span><span class="sm">Partoches</span></button>
+<button class="tab" role="tab" data-t="progres">Progrès</button>
 </nav>
 </header>
 <main>
@@ -282,6 +286,8 @@ body.reading{overflow:hidden}
 <p class="note">Commandes pendant la lecture : ◀ ▶ ou toucher les bords pour tourner les pages, toucher le centre pour masquer la barre, flèches du clavier, Espace et Page suivante/précédente (pédaliers Bluetooth), + et − pour zoomer. L'écran reste allumé pendant la lecture.</p>
 </div>
 </section>
+
+<section id="p-progres" hidden><div class="card"><p class="sub">Chargement…</p></div></section>
 </main>
 
 <div class="lect" id="lect" hidden role="dialog" aria-label="Lecture de la partition">
@@ -293,6 +299,7 @@ body.reading{overflow:hidden}
 <button class="ib" id="lRot" aria-label="Pivoter la page" title="Pivoter">⟳</button>
 <button class="ib" id="lTwo" aria-pressed="false" aria-label="Deux pages côte à côte" title="Deux pages">2 p.</button>
 <select id="lTr" aria-label="Transposer pour"></select>
+<select id="lSt" aria-label="Statut de la partition"><option value="">Statut…</option><option value="travailler">À travailler</option><option value="encours">En cours</option><option value="maitrise">Maîtrisé</option></select>
 <button class="ib" id="lNight" aria-pressed="false" aria-label="Mode nuit" title="Mode nuit">☾</button>
 <button class="ib" id="lFs" aria-label="Plein écran" title="Plein écran">⛶</button>
 </div>
@@ -333,7 +340,7 @@ const saxT=(m,hold=.8)=>tone(m,{dur:.3,hold,type:'sawtooth',vol:.12,filter:1600}
 const bassT=m=>tone(m,{dur:1.6,type:'triangle',vol:.35});
 
 /* tabs */
-const TABS=['piano','saxophone','basse','partitions'],tabHooks=[],THEME={piano:['#151515','#f0f0f0'],saxophone:['#c8902a','#c8902a'],basse:['#b3261e','#b3261e'],partitions:['#24527a','#24527a']};
+const TABS=['piano','saxophone','basse','partitions','progres'],tabHooks=[],THEME={piano:['#151515','#f0f0f0'],saxophone:['#c8902a','#c8902a'],basse:['#b3261e','#b3261e'],partitions:['#24527a','#24527a'],progres:['#2f6b45','#2f6b45']};
 function show(t){if(!TABS.includes(t))t='piano';tabHooks.forEach(f=>f(t));document.body.dataset.tab=t;$('meta[name=theme-color]').content=THEME[t][matchMedia('(prefers-color-scheme: dark)').matches?1:0];$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));TABS.forEach(x=>$('#p-'+x).hidden=x!==t);store.set('tab',t)}
 $$('.tab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.t;show(b.dataset.t)});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
@@ -441,11 +448,11 @@ $('#strings').onclick=e=>{const b=e.target.closest('button');if(!b)return;const 
 drawStrings();
 /* Détection de hauteur : méthode de McLeod (NSDF) sur un signal sous-échantillonné (rapide),
    puis affinage à pleine résolution sur la fondamentale isolée par un passe-bas (corrige l'inharmonicité des cordes). */
-function detect(b,sr){const D=Math.max(1,Math.round(sr/12000)),N=Math.floor(b.length/D),x=new Float32Array(N);let mean=0,rms=0;
+function detect(b,sr,fmax=520){const D=Math.max(1,Math.round(sr/(fmax>600?24000:12000))),N=Math.floor(b.length/D),x=new Float32Array(N);let mean=0,rms=0;
  for(let i=0;i<b.length;i++)mean+=b[i];mean/=b.length;
  for(let i=0;i<N;i++){let s=0;for(let k=0;k<D;k++)s+=b[i*D+k];x[i]=s/D-mean;rms+=x[i]*x[i]}
  rms=Math.sqrt(rms/N);if(rms<.004)return null;
- const s2=sr/D,minL=Math.max(2,Math.floor(s2/520)),maxL=Math.min(Math.ceil(s2/26),(N>>1)-1),n=N-maxL-1,r=new Float32Array(maxL+2);
+ const s2=sr/D,minL=Math.max(2,Math.floor(s2/fmax)),maxL=Math.min(Math.ceil(s2/26),(N>>1)-1),n=N-maxL-1,r=new Float32Array(maxL+2);
  for(let l=1;l<=maxL+1;l++){let s=0,e=0;for(let i=0;i<n;i++){const p=x[i],q=x[i+l];s+=p*q;e+=p*p+q*q}r[l]=e?2*s/e:0}
  let l=1;while(l<=maxL&&r[l]>0)l++;
  const pk=[];let best=0,bl=0;
@@ -511,16 +518,19 @@ $('#fbRoot').onchange=drawFb;$('#fbType').onchange=drawFb;drawFb();
 const met={on:false,bpm:+store.get('bpm',90)||90,beats:4,next:0,beat:0,timer:null},taps=[];
 function setBpm(v){met.bpm=Math.max(40,Math.min(220,Math.round(v)));$('#bpm').value=met.bpm;$('#bpmV').textContent=met.bpm;store.set('bpm',met.bpm)}
 function drawBeats(){$('#beats').innerHTML='<span></span>'.repeat(met.beats)}
-function flash(b){$$('#beats span').forEach((s,i)=>s.classList.toggle('on',i===b))}
+function flash(b){$$('#beats span').forEach((s,i)=>s.classList.toggle('on',i===b));met.onFlash&&met.onFlash(b)}
 function click(t,acc){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=acc?1600:1000;g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.06)}
-function sched(){while(met.next<ac.currentTime+.12){const b=met.beat,t=met.next;click(t,b===0);setTimeout(()=>met.on&&flash(b),Math.max(0,(t-ac.currentTime)*1000));met.next+=60/met.bpm*(met.beats===6?.5:1);met.beat=(b+1)%met.beats}}
-$('#metBtn').onclick=()=>{const c=A();if(!c)return;if(met.on){met.on=false;clearInterval(met.timer);flash(-1);$('#metBtn').textContent='▶ Démarrer';return}met.on=true;met.beat=0;met.next=c.currentTime+.06;met.timer=setInterval(sched,25);$('#metBtn').textContent='⏹ Arrêter'};
+function sched(){while(met.next<ac.currentTime+.12){const b=met.beat,t=met.next;if(b===0&&met.onBar)met.onBar();click(t,b===0);setTimeout(()=>met.on&&flash(b),Math.max(0,(t-ac.currentTime)*1000));met.next+=60/met.bpm*(met.beats===6?.5:1);met.beat=(b+1)%met.beats}}
+function metStop(){if(!met.on)return;met.on=false;clearInterval(met.timer);flash(-1);$('#metBtn').textContent='▶ Démarrer';met.onStop&&met.onStop()}
+function metStart(){const c=A();if(!c||met.on)return;met.on=true;met.beat=0;met.next=c.currentTime+.06;met.timer=setInterval(sched,25);$('#metBtn').textContent='⏹ Arrêter'}
+$('#metBtn').onclick=()=>met.on?metStop():metStart();
 $('#bpm').oninput=e=>setBpm(+e.target.value);$('#bpmM').onclick=()=>setBpm(met.bpm-5);$('#bpmP').onclick=()=>setBpm(met.bpm+5);
 $('#sig').onchange=e=>{met.beats=+e.target.value;met.beat=0;drawBeats()};
 $('#tap').onclick=()=>{const n=performance.now();if(taps.length&&n-taps[taps.length-1]>2000)taps.length=0;taps.push(n);if(taps.length>5)taps.shift();if(taps.length>1)setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)))};
 setBpm(met.bpm);drawBeats();
 
 /* ===== partitions : bibliothèque (IndexedDB) ===== */
+const ST={travailler:'À travailler',encours:'En cours',maitrise:'Maîtrisé ✓'},fmtDur=ms=>{const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min'};
 const INSTS=['Piano','Saxophone','Basse','Guitare','Chant','Autre'],KL={pdf:'PDF',image:'Image',xml:'MusicXML',mxl:'MusicXML'};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P={db:null,list:[],filter:'Toutes',urls:[],cur:null,doc:null,bmp:null,osmd:null,page:1,pages:1,fit:store.get('lfit','page'),zoom:1,two:store.get('ltwo','0')==='1',night:store.get('lnight','0')==='1',cache:new Map(),dtok:0,otok:0,lock:null,thumbing:false,saveT:0};
@@ -545,7 +555,7 @@ async function renderLib(){try{P.list=(await dbAll()).sort((a,b)=>(b.opened||b.a
  const q=$('#pQ').value.trim().toLowerCase(),items=P.list.filter(r=>(P.filter==='Toutes'||r.inst===P.filter)&&(!q||r.name.toLowerCase().includes(q)));
  P.urls.forEach(u=>URL.revokeObjectURL(u));P.urls=[];
  $('#pLib').innerHTML=items.length?items.map(r=>{const th=r.thumb?`<img alt="" src="${P.urls[P.urls.push(URL.createObjectURL(r.thumb))-1]}">`:`<span>${r.kind==='image'?'IMG':r.kind==='pdf'?'PDF':'𝄞'}</span>`;
-  return`<article class="sc" data-id="${r.id}"><button class="th" data-a="open" aria-label="Ouvrir ${esc(r.name)}">${th}<em>${KL[r.kind]}</em></button><div class="scb"><b>${esc(r.name)}</b><small>${r.pages?r.pages+' p. · ':''}${r.page>1?'reprendre p. '+r.page+' · ':''}${fmtSize(r.size)}</small><div class="sca"><select data-a="inst" aria-label="Instrument">${opts(INSTS.map(i=>[i,i]),r.inst)}</select><button class="ib" data-a="ren" aria-label="Renommer">✎</button><button class="ib" data-a="del" aria-label="Supprimer">🗑</button></div></div></article>`}).join('')
+  return`<article class="sc" data-id="${r.id}"><button class="th" data-a="open" aria-label="Ouvrir ${esc(r.name)}">${th}<em>${KL[r.kind]}</em></button><div class="scb"><b>${esc(r.name)}</b><small>${r.pages?r.pages+' p. · ':''}${r.page>1?'reprendre p. '+r.page+' · ':''}${fmtSize(r.size)}</small>${r.status||r.time>=60000?`<small class="st">${r.status?ST[r.status]:''}${r.status&&r.time>=60000?' · ':''}${r.time>=60000?'⏱ '+fmtDur(r.time):''}</small>`:''}<div class="sca"><select data-a="inst" aria-label="Instrument">${opts(INSTS.map(i=>[i,i]),r.inst)}</select><button class="ib" data-a="ren" aria-label="Renommer">✎</button><button class="ib" data-a="del" aria-label="Supprimer">🗑</button></div></div></article>`}).join('')
   :`<p class="empty">${P.list.length?'Aucune partition ne correspond.':'Aucune partition pour l\'instant. Importe un PDF, une photo ou un fichier MusicXML.'}</p>`;
  try{const e=await navigator.storage.estimate();$('#pStore').textContent=`Espace utilisé : ${fmtSize(e.usage||0)}`+(e.quota?` sur ${fmtSize(e.quota)} disponibles.`:'.')}catch(e){}
  genThumbs()}
@@ -589,19 +599,19 @@ function syncBar(){const r=P.cur,x=isXml(r);$('#lRot').hidden=x;$('#lTwo').hidde
  $('#lFit').textContent=P.fit==='page'?'Page':'Largeur';$('#lFit').title=P.fit==='page'?'Ajusté à la page (touche pour ajuster à la largeur)':'Ajusté à la largeur (touche pour ajuster à la page)';
  $('#lTwo').setAttribute('aria-pressed',P.two);$('#lNight').setAttribute('aria-pressed',P.night);L.classList.toggle('night',P.night)}
 async function lockOn(){try{if(navigator.wakeLock&&!P.lock&&!L.hidden){P.lock=await navigator.wakeLock.request('screen');P.lock.addEventListener('release',()=>P.lock=null)}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lockOn()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){lockOn();if(P.cur&&!P.tStart)P.tStart=Date.now()}else if(P.cur&&P.tStart){P.tAcc+=Date.now()-P.tStart;P.tStart=0}});
 async function openScore(id){const r=await dbGet(id);if(!r)return;const tok=++P.otok;
  if(L.hidden){history.pushState({lect:1},'');L.hidden=false;document.body.classList.add('reading')}
  cleanup();P.cur=r;P.page=r.page||1;P.pages=r.pages||1;P.zoom=1;L.classList.remove('nobar');
  $('#lTit').textContent=r.name;$('#lPg').textContent='';syncBar();PG.innerHTML='<p class="lmsg">Chargement…</p>';Z.focus({preventScroll:true});lockOn();
- r.opened=Date.now();dbPut(r);
+ r.opened=Date.now();dbPut(r);P.tAcc=0;P.tStart=document.visibilityState==='visible'?Date.now():0;$('#lSt').value=r.status||'';
  try{if(r.kind==='pdf'){const lib=await pdfjs(),d=await lib.getDocument(pdfOpts(new Uint8Array(await r.blob.arrayBuffer()))).promise;if(tok!==P.otok){d.destroy();return}P.doc=d;P.pages=d.numPages;if(r.pages!==P.pages){r.pages=P.pages;dbPut(r)}}
   else if(r.kind==='image'){const b=await createImageBitmap(r.blob);if(tok!==P.otok){b.close();return}P.bmp=b;P.pages=1}
   else{await openXml(r,tok);return}
   P.page=Math.min(Math.max(1,P.page),P.pages);await draw();if(P.page>1)tip(`Reprise à la page ${P.page}`)}
  catch(e){if(tok===P.otok)PG.innerHTML=`<p class="lmsg">Impossible d'ouvrir ce fichier${navigator.onLine?'':' (vérifie que l\'app a déjà été ouverte une fois en ligne)'}. Il est peut-être abîmé ou protégé.</p>`}}
 function cleanup(){P.cache.clear();P.dtok++;if(P.doc){P.doc.destroy();P.doc=null}if(P.bmp){P.bmp.close();P.bmp=null}if(P.osmd){try{P.osmd.clear()}catch(e){}P.osmd=null}}
-function closeScore(){if(L.hidden)return;P.otok++;if(P.cur){clearTimeout(P.saveT);dbPut(P.cur)}cleanup();P.cur=null;PG.innerHTML='';L.hidden=true;document.body.classList.remove('reading');
+function closeScore(){if(L.hidden)return;P.otok++;if(P.cur){clearTimeout(P.saveT);const ms=P.tAcc+(P.tStart?Date.now()-P.tStart:0),r=P.cur;r.time=(r.time||0)+ms;dbPut(r);if(ms>=60000&&window.MP)MP.logReading(r,ms).then(m=>{if(m)pMsg(`${m} min de lecture ajoutées à ton journal de pratique.`)}).catch(()=>{})}cleanup();P.cur=null;PG.innerHTML='';L.hidden=true;document.body.classList.remove('reading');
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(P.lock){P.lock.release().catch(()=>{});P.lock=null}renderLib()}
 addEventListener('popstate',()=>closeScore());
 $('#lClose').onclick=()=>{if(history.state&&history.state.lect)history.back();else closeScore()};
@@ -639,6 +649,7 @@ $('#lRot').onclick=()=>{const r=P.cur;r.rot=((r.rot||0)+90)%360;P.cache.clear();
 $('#lTwo').onclick=()=>{P.two=!P.two;store.set('ltwo',P.two?'1':'0');syncBar();draw()};
 $('#lNight').onclick=()=>{P.night=!P.night;store.set('lnight',P.night?'1':'0');syncBar()};
 $('#lFs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(L.requestFullscreen)L.requestFullscreen().catch(()=>tip('Plein écran indisponible'));else tip('Plein écran indisponible')};
+$('#lSt').onchange=e=>{const r=P.cur;r.status=e.target.value;dbPut(r)};
 $('#lTr').onchange=e=>{const r=P.cur;r.tr=parseInt(e.target.value,10)||0;dbPut(r);renderXml()};
 /* gestes : toucher les bords pour tourner, le centre pour masquer la barre, glisser horizontalement */
 let pd=null;
@@ -669,6 +680,8 @@ $('#instBtn').onclick=async()=>{if(!instEvt)return;instEvt.prompt();try{await in
 addEventListener('appinstalled',()=>{$('#instBtn').hidden=true;instEvt=null});
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
+window.MA={$,$$,A,tone,piano,detect,store,opts,esc,dec,LET,ACC,KEYS,keyOf,spell,SC,SCG,scOpts,CH,SH,FL,show,tabHooks,met,setBpm,metStart,metStop,click,drawBeats,osmdLib,scoresAll:dbAll,fmtDur,ST};
 }
 </script>
+<script src="entrainement.js"></script>
 </body></html>

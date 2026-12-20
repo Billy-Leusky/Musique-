@@ -1,6 +1,6 @@
 /* Service worker : fonctionnement hors connexion + réception des partitions partagées */
-const VERSION = 'musique-v1';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+const VERSION = 'musique-v2';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './entrainement.js'];
 const LIBS = ['./vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './vendor/osmd/opensheetmusicdisplay.min.js'];
 
 self.addEventListener('install', e => {
@@ -28,7 +28,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   if (url.origin === location.origin) {
     if (req.mode === 'navigate') e.respondWith(networkFirst(req));
-    else e.respondWith(cacheFirst(req));
+    else if (url.pathname.includes('/vendor/')) e.respondWith(cacheFirst(req));
+    else e.respondWith(staleWhileRevalidate(req));
   } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith(staleWhileRevalidate(req));
   }
