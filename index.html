@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Boîte à outils musique</title>
+<meta name="description" content="Piano, saxophone, basse (accordeur, manche, métronome) et liseuse de partitions.">
+<meta name="theme-color" content="#151515">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Musique">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: pratique, chaleureux — le matériel d'un musicien
@@ -14,10 +23,13 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 body[data-tab=saxophone]{--acc:#c8902a;--accInk:#1a1206;--hl:#f3cf7a;--root:#a0701a}
 body[data-tab=basse]{--acc:#b3261e;--accInk:#fff;--hl:#ffb0a8;--root:#b3261e}
+body[data-tab=partitions]{--acc:#24527a;--accInk:#fff;--hl:#a9c9ec;--root:#24527a}
 header{background:var(--acc);color:var(--accInk);padding:18px max(4vw,14px) 0;transition:background .3s}
-h1{font:800 clamp(26px,6vw,40px)/1.05 Archivo,system-ui,sans-serif;margin:0 auto 14px;max-width:1000px;text-wrap:balance}
+h1{font:800 clamp(26px,6vw,40px)/1.05 Archivo,system-ui,sans-serif;margin:0;flex:1;text-wrap:balance}
+.hd{display:flex;align-items:center;gap:10px;max-width:1000px;margin:0 auto 14px}
+.inst{font:600 14px Archivo,system-ui,sans-serif;min-height:40px;padding:0 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
 .tabs{display:flex;gap:6px;max-width:1000px;margin:0 auto}
-.tab{flex:1;font:600 16px Archivo,system-ui,sans-serif;min-height:48px;border:0;border-radius:12px 12px 0 0;background:transparent;color:inherit;opacity:.8;cursor:pointer}
+.tab{flex:1;padding:0 4px;font:600 clamp(13px,3.7vw,16px) Archivo,system-ui,sans-serif;min-height:48px;border:0;border-radius:12px 12px 0 0;background:transparent;color:inherit;opacity:.8;cursor:pointer}
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 .tab:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--root);outline-offset:2px}
 main{max-width:1000px;margin:0 auto;padding:16px max(4vw,12px) 60px}
@@ -99,15 +111,55 @@ input[type=range]{width:100%;padding:0;accent-color:var(--acc)}
 .beats span{width:22px;height:22px;border-radius:50%;background:var(--soft);border:2px solid var(--line)}
 .beats span.on{background:var(--acc);border-color:var(--acc)}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
+label.btn{display:inline-flex;align-items:center}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--mute);font-size:14px;margin-bottom:12px}
+.drop.over{border-color:var(--acc);color:var(--ink);background:var(--soft)}
+input[type=search]{flex:1;min-width:180px}
+.fchip{font:600 14px Archivo,system-ui,sans-serif;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.fchip[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:transparent}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.sc{background:var(--soft);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.sc .th{position:relative;display:grid;place-items:center;aspect-ratio:3/4;width:100%;border:0;padding:0;background:#fff;cursor:pointer;overflow:hidden}
+.sc .th img{width:100%;height:100%;object-fit:cover;object-position:top}
+.sc .th span{font:800 30px Archivo,sans-serif;color:#24527a}
+.sc .th em{position:absolute;left:6px;top:6px;font:600 11px Archivo,sans-serif;font-style:normal;background:#151515cc;color:#fff;border-radius:6px;padding:2px 6px}
+.scb{padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
+.scb b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.scb small{font-size:12px;color:var(--mute)}
+.sca{display:flex;gap:4px}.sca select{flex:1;min-height:36px;font-size:14px;padding:0 6px}
+.sca .ib{min-width:36px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-size:15px}
+.empty{color:var(--mute);font-size:15px;padding:20px 0;text-align:center;grid-column:1/-1}
+.fmt{margin:0;padding-left:20px;font-size:15px}.fmt li{margin:4px 0}
+body.reading{overflow:hidden}
+.lect{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+.lect[hidden]{display:none}
+.lbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--line)}
+.lect.nobar .lbar{display:none}
+.lbar .ib{min-width:42px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 17px Archivo,system-ui,sans-serif;cursor:pointer;padding:0 8px}
+.lbar .ib[aria-pressed=true]{background:#24527a;color:#fff;border-color:transparent}
+.lbar [hidden]{display:none}
+.lbar select{min-height:42px;font-size:14px;max-width:210px}
+.ltit{flex:1 1 140px;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lgrp{display:flex;align-items:center;gap:4px}
+.lpg{min-width:74px;text-align:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.lzone{flex:1;overflow:auto;background:light-dark(#d9d7d1,#0a0a0a);-webkit-overflow-scrolling:touch;outline:0}
+.pages{display:flex;gap:8px;justify-content:center;align-items:flex-start;padding:8px;width:max-content;min-width:100%;box-sizing:border-box}
+.pages canvas{display:block;background:#fff;box-shadow:0 1px 6px #0004}
+.pages .xml{background:#fff;color:#000;width:100%;min-height:100%;padding:8px 0}
+.lmsg{color:var(--mute);padding:40px 16px;text-align:center}
+.lect.night .pages canvas,.lect.night .pages .xml{filter:invert(1) hue-rotate(180deg)}
+.ltip{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#151515e6;color:#fff;font-size:14px;padding:8px 14px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .3s;z-index:60;white-space:nowrap}
+.ltip.on{opacity:1}
 @media(prefers-reduced-motion:reduce){header{transition:none}.strobe{display:none}}
 @media(max-width:600px){.card{padding:14px}th,td{padding:7px 8px}.strings .btn{font-size:16px}.strings .btn small{font-size:11px}}
 </style></head><body data-tab="piano">
 <header>
-<h1>Boîte à outils musique</h1>
+<div class="hd"><h1>Boîte à outils musique</h1><button class="inst" id="instBtn" hidden>⬇ Installer l'app</button></div>
 <nav class="tabs" role="tablist">
 <button class="tab" role="tab" data-t="piano">Piano</button>
 <button class="tab" role="tab" data-t="saxophone">Saxophone</button>
 <button class="tab" role="tab" data-t="basse">Basse</button>
+<button class="tab" role="tab" data-t="partitions">Partitions</button>
 </nav>
 </header>
 <main>
@@ -206,7 +258,47 @@ input[type=range]{width:100%;padding:0;accent-color:var(--acc)}
 </div>
 </div>
 </section>
+
+<section id="p-partitions" hidden>
+<div class="card">
+<h2>Mes partitions</h2>
+<p class="sub">Importe tes partitions (PDF, photos, MusicXML). Elles restent enregistrées dans l'app, même hors connexion. Pendant la lecture, touche le côté droit ou gauche de la page pour la tourner, ou utilise un pédalier Bluetooth.</p>
+<div class="row"><label class="btn pri" for="pFile" tabindex="0">+ Importer des partitions</label><input type="file" id="pFile" multiple accept=".pdf,application/pdf,image/*,.musicxml,.xml,.mxl" hidden><button class="btn" id="pDemo">Ajouter un exemple</button></div>
+<div class="drop" id="pDrop">ou glisse tes fichiers ici</div>
+<div class="row"><input type="search" id="pQ" placeholder="Rechercher une partition…" aria-label="Rechercher une partition"></div>
+<div class="chips" id="pFil" role="group" aria-label="Filtrer par instrument"></div>
+<div class="msg" id="pMsg" aria-live="polite"></div>
+<div class="lib" id="pLib"></div>
+<p class="note" id="pStore"></p>
+</div>
+<div class="card">
+<h2>Formats acceptés</h2>
+<ul class="fmt">
+<li><b>PDF</b> : le format le plus courant (partitions téléchargées, scans).</li>
+<li><b>Images</b> JPG, PNG, WebP… : photos de partitions. Le bouton ⟳ les remet droites.</li>
+<li><b>MusicXML</b> (.musicxml, .xml, .mxl) : exporté par MuseScore, Finale, Sibelius, Dorico… La partition est redessinée et peut être <b>transposée pour ton instrument</b> (sax alto, sax ténor, trompette…).</li>
+<li><b>MuseScore (.mscz)</b> : ouvre le fichier dans MuseScore puis « Exporter » en PDF ou MusicXML.</li>
+</ul>
+<p class="note">Commandes pendant la lecture : ◀ ▶ ou toucher les bords pour tourner les pages, toucher le centre pour masquer la barre, flèches du clavier, Espace et Page suivante/précédente (pédaliers Bluetooth), + et − pour zoomer. L'écran reste allumé pendant la lecture.</p>
+</div>
+</section>
 </main>
+
+<div class="lect" id="lect" hidden role="dialog" aria-label="Lecture de la partition">
+<div class="lbar">
+<button class="ib" id="lClose" aria-label="Retour à la bibliothèque">←</button>
+<b class="ltit" id="lTit"></b>
+<div class="lgrp"><button class="ib" id="lPrev" aria-label="Page précédente">◀</button><span class="lpg" id="lPg"></span><button class="ib" id="lNext" aria-label="Page suivante">▶</button></div>
+<div class="lgrp"><button class="ib" id="lZm" aria-label="Zoom arrière">−</button><button class="ib" id="lFit" title="Ajustement">Page</button><button class="ib" id="lZp" aria-label="Zoom avant">+</button></div>
+<button class="ib" id="lRot" aria-label="Pivoter la page" title="Pivoter">⟳</button>
+<button class="ib" id="lTwo" aria-pressed="false" aria-label="Deux pages côte à côte" title="Deux pages">2 p.</button>
+<select id="lTr" aria-label="Transposer pour"></select>
+<button class="ib" id="lNight" aria-pressed="false" aria-label="Mode nuit" title="Mode nuit">☾</button>
+<button class="ib" id="lFs" aria-label="Plein écran" title="Plein écran">⛶</button>
+</div>
+<div class="lzone" id="lZone" tabindex="-1"><div class="pages" id="lPages"></div></div>
+<div class="ltip" id="lTip"></div>
+</div>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -241,9 +333,8 @@ const saxT=(m,hold=.8)=>tone(m,{dur:.3,hold,type:'sawtooth',vol:.12,filter:1600}
 const bassT=m=>tone(m,{dur:1.6,type:'triangle',vol:.35});
 
 /* tabs */
-const TABS=['piano','saxophone','basse'];
-let onTab=null;
-function show(t){if(!TABS.includes(t))t='piano';onTab&&onTab(t);document.body.dataset.tab=t;$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));TABS.forEach(x=>$('#p-'+x).hidden=x!==t);store.set('tab',t)}
+const TABS=['piano','saxophone','basse','partitions'],tabHooks=[],THEME={piano:['#151515','#f0f0f0'],saxophone:['#c8902a','#c8902a'],basse:['#b3261e','#b3261e'],partitions:['#24527a','#24527a']};
+function show(t){if(!TABS.includes(t))t='piano';tabHooks.forEach(f=>f(t));document.body.dataset.tab=t;$('meta[name=theme-color]').content=THEME[t][matchMedia('(prefers-color-scheme: dark)').matches?1:0];$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));TABS.forEach(x=>$('#p-'+x).hidden=x!==t);store.set('tab',t)}
 $$('.tab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.t;show(b.dataset.t)});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 show(location.hash.slice(1)||store.get('tab','piano'));
@@ -403,7 +494,7 @@ $('#micBtn').onclick=async()=>{if(T.on){micStop();return}
 seg('#tMode',v=>{tMode=v;store.set('tmode',v);T.note=null;T.hist=[];if(v==='chro')$$('#strings .btn').forEach(b=>b.classList.remove('tgt'))});
 $('#tTun').onchange=e=>{tun=TUN[+e.target.value];store.set('tun',e.target.value);drawStrings();T.hist=[]};
 $('#tRef').onchange=e=>{A4=+e.target.value;store.set('a4',A4);T.hist=[]};
-onTab=t=>{if(t!=='basse'){micStop();stopRef()}};
+tabHooks.push(t=>{if(t!=='basse'){micStop();stopRef()}});
 
 /* manche */
 const ARP={'Arpège majeur':CH['Majeur'],'Arpège mineur':CH['Mineur (m)'],'Arpège 7':CH['7 (dominante)'],'Arpège Maj7':CH['Maj7 (7M)'],'Arpège m7':CH['m7']};
@@ -428,6 +519,156 @@ $('#bpm').oninput=e=>setBpm(+e.target.value);$('#bpmM').onclick=()=>setBpm(met.b
 $('#sig').onchange=e=>{met.beats=+e.target.value;met.beat=0;drawBeats()};
 $('#tap').onclick=()=>{const n=performance.now();if(taps.length&&n-taps[taps.length-1]>2000)taps.length=0;taps.push(n);if(taps.length>5)taps.shift();if(taps.length>1)setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)))};
 setBpm(met.bpm);drawBeats();
+
+/* ===== partitions : bibliothèque (IndexedDB) ===== */
+const INSTS=['Piano','Saxophone','Basse','Guitare','Chant','Autre'],KL={pdf:'PDF',image:'Image',xml:'MusicXML',mxl:'MusicXML'};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={db:null,list:[],filter:'Toutes',urls:[],cur:null,doc:null,bmp:null,osmd:null,page:1,pages:1,fit:store.get('lfit','page'),zoom:1,two:store.get('ltwo','0')==='1',night:store.get('lnight','0')==='1',cache:new Map(),dtok:0,otok:0,lock:null,thumbing:false,saveT:0};
+function idb(){return P.db||(P.db=new Promise((res,rej)=>{const r=indexedDB.open('musique',1);r.onupgradeneeded=()=>r.result.createObjectStore('partitions',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function tx(mode,fn){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('partitions',mode),r=fn(t.objectStore('partitions'));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)})}
+const dbAll=()=>tx('readonly',s=>s.getAll()),dbGet=id=>tx('readonly',s=>s.get(id)),dbPut=o=>tx('readwrite',s=>s.put(o)),dbDel=id=>tx('readwrite',s=>s.delete(id));
+function kindOf(f){const n=(f.name||'').toLowerCase(),t=f.type||'';if(t==='application/pdf'||n.endsWith('.pdf'))return'pdf';if(t.startsWith('image/')||/\.(jpe?g|png|gif|webp|bmp|avif)$/.test(n))return'image';if(n.endsWith('.mxl')||t==='application/vnd.recordare.musicxml')return'mxl';if(/\.(musicxml|xml)$/.test(n)||t.includes('musicxml'))return'xml';return null}
+const guessInst=n=>/sax/i.test(n)?'Saxophone':/bass|basse/i.test(n)?'Basse':/piano|clavier|keys/i.test(n)?'Piano':/guitar|guitare/i.test(n)?'Guitare':/chant|voice|voix|vocal|lead ?sheet/i.test(n)?'Chant':(P.filter!=='Toutes'?P.filter:'Autre');
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pMsg=t=>{$('#pMsg').textContent=t};
+async function addFiles(files,{open=false}={}){const bad=[],added=[];
+ for(const f of files){const k=kindOf(f);if(!k){bad.push(f.name);continue}
+  try{const blob=new Blob([await f.arrayBuffer()],{type:f.type||(k==='pdf'?'application/pdf':'')});const rec={id:newId(),name:f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim()||'Partition',inst:guessInst(f.name),kind:k,blob,size:blob.size,added:Date.now(),page:1,rot:0,tr:0,thumb:null};await dbPut(rec);added.push(rec)}
+  catch(e){bad.push(f.name+' (espace de stockage insuffisant ?)')}}
+ let m=added.length?`${added.length} partition${added.length>1?'s ajoutées':' ajoutée'}.`:'';
+ if(bad.length){const ms=bad.some(n=>/\.mscz?$/i.test(n));m+=` Non importé : ${bad.join(', ')}. Formats acceptés : PDF, images, MusicXML.`+(ms?' Pour MuseScore, exporte d\'abord en PDF ou MusicXML.':'')}
+ pMsg(m.trim());await renderLib();if(open&&added.length===1)openScore(added[0].id);return added}
+const fmtSize=b=>b>1048576?dec(b/1048576)+' Mo':Math.max(1,Math.round(b/1024))+' Ko';
+async function renderLib(){try{P.list=(await dbAll()).sort((a,b)=>(b.opened||b.added)-(a.opened||a.added))}catch(e){P.list=[];pMsg('Le stockage des partitions n\'est pas disponible dans ce navigateur (navigation privée ?).')}
+ const cnt=i=>P.list.filter(r=>i==='Toutes'||r.inst===i).length;
+ $('#pFil').innerHTML=['Toutes',...INSTS].filter(i=>i==='Toutes'||cnt(i)||i===P.filter).map(i=>`<button class="fchip" data-i="${i}" aria-pressed="${i===P.filter}">${i} (${cnt(i)})</button>`).join('');
+ const q=$('#pQ').value.trim().toLowerCase(),items=P.list.filter(r=>(P.filter==='Toutes'||r.inst===P.filter)&&(!q||r.name.toLowerCase().includes(q)));
+ P.urls.forEach(u=>URL.revokeObjectURL(u));P.urls=[];
+ $('#pLib').innerHTML=items.length?items.map(r=>{const th=r.thumb?`<img alt="" src="${P.urls[P.urls.push(URL.createObjectURL(r.thumb))-1]}">`:`<span>${r.kind==='image'?'IMG':r.kind==='pdf'?'PDF':'𝄞'}</span>`;
+  return`<article class="sc" data-id="${r.id}"><button class="th" data-a="open" aria-label="Ouvrir ${esc(r.name)}">${th}<em>${KL[r.kind]}</em></button><div class="scb"><b>${esc(r.name)}</b><small>${r.pages?r.pages+' p. · ':''}${r.page>1?'reprendre p. '+r.page+' · ':''}${fmtSize(r.size)}</small><div class="sca"><select data-a="inst" aria-label="Instrument">${opts(INSTS.map(i=>[i,i]),r.inst)}</select><button class="ib" data-a="ren" aria-label="Renommer">✎</button><button class="ib" data-a="del" aria-label="Supprimer">🗑</button></div></div></article>`}).join('')
+  :`<p class="empty">${P.list.length?'Aucune partition ne correspond.':'Aucune partition pour l\'instant. Importe un PDF, une photo ou un fichier MusicXML.'}</p>`;
+ try{const e=await navigator.storage.estimate();$('#pStore').textContent=`Espace utilisé : ${fmtSize(e.usage||0)}`+(e.quota?` sur ${fmtSize(e.quota)} disponibles.`:'.')}catch(e){}
+ genThumbs()}
+async function genThumbs(){if(P.thumbing)return;P.thumbing=true;try{for(const r of P.list.filter(r=>!r.thumb&&!r.noThumb&&(r.kind==='pdf'||r.kind==='image'))){
+  try{let c;if(r.kind==='pdf'){const lib=await pdfjs(),d=await lib.getDocument(pdfOpts(new Uint8Array(await r.blob.arrayBuffer()))).promise;r.pages=d.numPages;const pg=await d.getPage(1),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:300/v0.width});c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;d.destroy()}
+   else{const b=await createImageBitmap(r.blob),k=300/b.width;c=document.createElement('canvas');c.width=300;c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close()}
+   r.thumb=await new Promise(res=>c.toBlob(res,'image/jpeg',.8))}catch(e){r.noThumb=true}
+  const fresh=await dbGet(r.id);if(!fresh)continue;Object.assign(fresh,{thumb:r.thumb,noThumb:r.noThumb,pages:r.pages||fresh.pages});await dbPut(fresh);
+  const el=document.querySelector(`.sc[data-id="${r.id}"]`);if(el&&r.thumb){const u=URL.createObjectURL(r.thumb);P.urls.push(u);el.querySelector('.th').innerHTML=`<img alt="" src="${u}"><em>${KL[r.kind]}</em>`;if(r.pages&&!el.querySelector('small').textContent.includes(' p. ·'))el.querySelector('small').textContent=r.pages+' p. · '+el.querySelector('small').textContent}}}
+ finally{P.thumbing=false}}
+$('#pFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)addFiles(f,{open:f.length===1})};
+$('label[for=pFile]').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#pFile').click()}};
+const drop=$('#pDrop');
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{if(document.body.dataset.tab==='partitions'&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();drop.classList.add('over')}}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{if(ev==='dragleave'&&e.relatedTarget)return;drop.classList.remove('over')}));
+document.addEventListener('drop',e=>{if(document.body.dataset.tab!=='partitions'||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();addFiles([...e.dataTransfer.files])});
+$('#pQ').oninput=()=>renderLib();
+$('#pFil').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.filter=b.dataset.i;renderLib()};
+$('#pLib').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;const id=b.closest('.sc').dataset.id,r=await dbGet(id);if(!r)return;
+ if(b.dataset.a==='open')openScore(id);
+ else if(b.dataset.a==='ren'){const n=prompt('Nouveau nom de la partition :',r.name);if(n&&n.trim()){r.name=n.trim();await dbPut(r);renderLib()}}
+ else if(b.dataset.a==='del'){if(confirm(`Supprimer « ${r.name} » de l'app ?`)){await dbDel(id);pMsg(`« ${r.name} » supprimée.`);renderLib()}}};
+$('#pLib').onchange=async e=>{if(e.target.dataset.a!=='inst')return;const r=await dbGet(e.target.closest('.sc').dataset.id);if(!r)return;r.inst=e.target.value;await dbPut(r);renderLib()};
+/* exemple : Au clair de la lune (domaine public), en MusicXML pour essayer la transposition */
+function demoXML(){const D={C4:['C',4],D4:['D',4],E4:['E',4],A3:['A',3],B3:['B',3],G3:['G',3]},T={1:'quarter',2:'half',4:'whole'},l1=[['C4',1],['C4',1],['C4',1],['D4',1],['E4',2],['D4',2],['C4',1],['E4',1],['D4',1],['D4',1],['C4',4]],l3=[['D4',1],['D4',1],['D4',1],['D4',1],['A3',2],['A3',2],['D4',1],['C4',1],['B3',1],['A3',1],['G3',4]];
+ const notes=[...l1,...l1,...l3,...l1],ms=[];let cur=[],b=0;notes.forEach(([n,d])=>{cur.push([n,d]);b+=d;if(b===4){ms.push(cur);cur=[];b=0}});
+ const body=ms.map((m,i)=>`<measure number="${i+1}">${i===0?'<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>':''}${m.map(([n,d])=>`<note><pitch><step>${D[n][0]}</step><octave>${D[n][1]}</octave></pitch><duration>${d}</duration><type>${T[d]}</type></note>`).join('')}${i===ms.length-1?'<barline location="right"><bar-style>light-heavy</bar-style></barline>':''}</measure>`).join('');
+ return`<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd"><score-partwise version="3.1"><work><work-title>Au clair de la lune</work-title></work><identification><creator type="composer">Traditionnel</creator></identification><part-list><score-part id="P1"><part-name>Mélodie</part-name></score-part></part-list><part id="P1">${body}</part></score-partwise>`}
+$('#pDemo').onclick=()=>addFiles([new File([demoXML()],'Au clair de la lune (exemple).musicxml',{type:'application/vnd.recordare.musicxml+xml'})]);
+
+/* ===== liseuse ===== */
+let pdfjsP=null,osmdP=null;
+const pdfjs=()=>pdfjsP||(pdfjsP=import('./vendor/pdfjs/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',location.href).href;return m}).catch(e=>{pdfjsP=null;throw e}));
+const pdfOpts=data=>({data,standardFontDataUrl:new URL('vendor/pdfjs/standard_fonts/',location.href).href,isEvalSupported:false});
+const osmdLib=()=>osmdP||(osmdP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/osmd/opensheetmusicdisplay.min.js';s.onload=()=>res(window.opensheetmusicdisplay);s.onerror=()=>{osmdP=null;rej(new Error('osmd'))};document.head.append(s)}));
+const L=$('#lect'),Z=$('#lZone'),PG=$('#lPages'),isXml=r=>r&&(r.kind==='xml'||r.kind==='mxl');
+let tipT=0;function tip(t){const e=$('#lTip');e.textContent=t;e.classList.add('on');clearTimeout(tipT);tipT=setTimeout(()=>e.classList.remove('on'),1400)}
+const TRP=[['Sax alto ou baryton (Mi♭)',9],['Sax ténor ou clarinette basse (Si♭)',14],['Sax soprano, trompette, clarinette (Si♭)',2],['Clarinette en La',3],['Cor en Fa',7]],dst=v=>`${v>0?'+':'−'}${Math.abs(v)} demi-ton${Math.abs(v)>1?'s':''}`;
+$('#lTr').innerHTML='<option value="0">Son réel (non transposé)</option><optgroup label="Pour un instrument">'+TRP.map(([n,v])=>`<option value="${v}">${n} : ${dst(v)}</option>`).join('')+'</optgroup><optgroup label="Libre">'+[-12,...Array.from({length:23},(_,j)=>j-11),12].filter(v=>v).map(v=>`<option value="${v}|">${Math.abs(v)===12?(v>0?'Une octave plus haut':'Une octave plus bas'):dst(v)}</option>`).join('')+'</optgroup>';
+function syncBar(){const r=P.cur,x=isXml(r);$('#lRot').hidden=x;$('#lTwo').hidden=x||r.kind!=='pdf';$('#lTr').hidden=!x;$('#lFit').hidden=x;
+ $('#lFit').textContent=P.fit==='page'?'Page':'Largeur';$('#lFit').title=P.fit==='page'?'Ajusté à la page (touche pour ajuster à la largeur)':'Ajusté à la largeur (touche pour ajuster à la page)';
+ $('#lTwo').setAttribute('aria-pressed',P.two);$('#lNight').setAttribute('aria-pressed',P.night);L.classList.toggle('night',P.night)}
+async function lockOn(){try{if(navigator.wakeLock&&!P.lock&&!L.hidden){P.lock=await navigator.wakeLock.request('screen');P.lock.addEventListener('release',()=>P.lock=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lockOn()});
+async function openScore(id){const r=await dbGet(id);if(!r)return;const tok=++P.otok;
+ if(L.hidden){history.pushState({lect:1},'');L.hidden=false;document.body.classList.add('reading')}
+ cleanup();P.cur=r;P.page=r.page||1;P.pages=r.pages||1;P.zoom=1;L.classList.remove('nobar');
+ $('#lTit').textContent=r.name;$('#lPg').textContent='';syncBar();PG.innerHTML='<p class="lmsg">Chargement…</p>';Z.focus({preventScroll:true});lockOn();
+ r.opened=Date.now();dbPut(r);
+ try{if(r.kind==='pdf'){const lib=await pdfjs(),d=await lib.getDocument(pdfOpts(new Uint8Array(await r.blob.arrayBuffer()))).promise;if(tok!==P.otok){d.destroy();return}P.doc=d;P.pages=d.numPages;if(r.pages!==P.pages){r.pages=P.pages;dbPut(r)}}
+  else if(r.kind==='image'){const b=await createImageBitmap(r.blob);if(tok!==P.otok){b.close();return}P.bmp=b;P.pages=1}
+  else{await openXml(r,tok);return}
+  P.page=Math.min(Math.max(1,P.page),P.pages);await draw();if(P.page>1)tip(`Reprise à la page ${P.page}`)}
+ catch(e){if(tok===P.otok)PG.innerHTML=`<p class="lmsg">Impossible d'ouvrir ce fichier${navigator.onLine?'':' (vérifie que l\'app a déjà été ouverte une fois en ligne)'}. Il est peut-être abîmé ou protégé.</p>`}}
+function cleanup(){P.cache.clear();P.dtok++;if(P.doc){P.doc.destroy();P.doc=null}if(P.bmp){P.bmp.close();P.bmp=null}if(P.osmd){try{P.osmd.clear()}catch(e){}P.osmd=null}}
+function closeScore(){if(L.hidden)return;P.otok++;if(P.cur){clearTimeout(P.saveT);dbPut(P.cur)}cleanup();P.cur=null;PG.innerHTML='';L.hidden=true;document.body.classList.remove('reading');
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(P.lock){P.lock.release().catch(()=>{});P.lock=null}renderLib()}
+addEventListener('popstate',()=>closeScore());
+$('#lClose').onclick=()=>{if(history.state&&history.state.lect)history.back();else closeScore()};
+async function openXml(r,tok){const O=await osmdLib();if(tok!==P.otok)return;const div=document.createElement('div');div.className='xml';PG.replaceChildren(div);
+ const o=new O.OpenSheetMusicDisplay(div,{autoResize:false,backend:'svg',drawTitle:true,drawComposer:true,drawPartNames:true});o.TransposeCalculator=new O.TransposeCalculator();
+ let data;if(r.kind==='mxl'){const u=new Uint8Array(await r.blob.arrayBuffer());data='';for(let i=0;i<u.length;i+=32768)data+=String.fromCharCode.apply(null,u.subarray(i,i+32768))}else data=await r.blob.text();
+ await o.load(data);if(tok!==P.otok)return;P.osmd=o;P.pages=1;$('#lTr').value=String(r.tr||0);if(!$('#lTr').value)$('#lTr').value=(r.tr||0)+'|';renderXml();$('#lPg').textContent='Défiler'}
+function renderXml(){const o=P.osmd;if(!o)return;const r=P.cur;o.zoom=P.zoom*Math.min(1.2,Math.max(.55,Z.clientWidth/900));o.Sheet.Transpose=r.tr||0;o.updateGraphic();o.render()}
+/* rendu des pages (PDF / image), avec cache et préchargement de la page suivante */
+async function baseSize(n){if(P.doc){const pg=await P.doc.getPage(n),v=pg.getViewport({scale:1,rotation:(pg.rotate+P.cur.rot)%360});return{w:v.width,h:v.height}}const b=P.bmp,q=P.cur.rot%180;return{w:q?b.height:b.width,h:q?b.width:b.height}}
+function pageCanvas(n,sc){const key=`${n}|${sc.toFixed(5)}|${P.cur.rot}`;if(P.cache.has(key)){const v=P.cache.get(key);P.cache.delete(key);P.cache.set(key,v);return v}
+ const pr=(async()=>{const dpr=Math.min(devicePixelRatio||1,3),c=document.createElement('canvas');let w,h;
+  if(P.doc){const pg=await P.doc.getPage(n),vp=pg.getViewport({scale:sc,rotation:(pg.rotate+P.cur.rot)%360});w=vp.width;h=vp.height;let k=dpr;if(w*h*k*k>1.6e7)k=Math.sqrt(1.6e7/(w*h));c.width=Math.floor(w*k);c.height=Math.floor(h*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp,transform:k!==1?[k,0,0,k,0,0]:null}).promise}
+  else{const b=P.bmp,rot=P.cur.rot,s=await baseSize(1);w=s.w*sc;h=s.h*sc;let k=dpr;if(w*h*k*k>1.6e7)k=Math.sqrt(1.6e7/(w*h));c.width=Math.floor(w*k);c.height=Math.floor(h*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);const f=c.width/s.w;x.drawImage(b,-b.width*f/2,-b.height*f/2,b.width*f,b.height*f)}
+  c.style.width=Math.floor(w)+'px';c.style.height=Math.floor(h)+'px';c.setAttribute('role','img');c.setAttribute('aria-label','Page '+n);return c})();
+ pr.catch(()=>P.cache.delete(key));P.cache.set(key,pr);while(P.cache.size>8)P.cache.delete(P.cache.keys().next().value);return pr}
+const twoOn=()=>P.two&&P.doc&&P.pages>1;
+async function draw(){const r=P.cur;if(!r||isXml(r)||(!P.doc&&!P.bmp))return;const tok=++P.dtok,two=twoOn();
+ const nums=two?[P.page,P.page+1].filter(n=>n<=P.pages):[P.page],sz=await Promise.all(nums.map(baseSize));if(tok!==P.dtok)return;
+ const W=Math.max(100,Z.clientWidth-16),H=Math.max(100,Z.clientHeight-16),tw=sz.reduce((a,x)=>a+x.w,0)+(nums.length-1)*8/1,mh=Math.max(...sz.map(x=>x.h));
+ let sc=(W-(nums.length-1)*8)/(tw-(nums.length-1)*8);if(P.fit==='page')sc=Math.min(sc,H/mh);sc*=P.zoom;P.sc=sc;
+ const cv=await Promise.all(nums.map(n=>pageCanvas(n,sc)));if(tok!==P.dtok)return;
+ PG.replaceChildren(...cv);Z.scrollTop=0;Z.scrollLeft=Math.max(0,(Z.scrollWidth-Z.clientWidth)/2);
+ $('#lPg').textContent=(nums.length>1?`${nums[0]}–${nums[1]}`:P.page)+` / ${P.pages}`;
+ r.page=P.page;clearTimeout(P.saveT);P.saveT=setTimeout(()=>dbPut(r),600);
+ const nx=nums[nums.length-1]+1;setTimeout(()=>{if(tok!==P.dtok)return;for(let n=nx;n<nx+(two?2:1)&&n<=P.pages;n++)pageCanvas(n,sc)},120)}
+function go(d){const r=P.cur;if(!r)return;
+ if(isXml(r)){const before=Z.scrollTop;Z.scrollBy({top:d*Z.clientHeight*.85,behavior:'smooth'});setTimeout(()=>{if(Z.scrollTop===before)tip(d>0?'Fin de la partition':'Début de la partition')},400);return}
+ const np=Math.max(1,Math.min(P.pages,P.page+d*(twoOn()?2:1)));if(np===P.page){tip(d>0?'Dernière page':'Première page');return}P.page=np;draw()}
+$('#lPrev').onclick=()=>go(-1);$('#lNext').onclick=()=>go(1);
+function zoom(f){P.zoom=Math.max(.3,Math.min(5,f?P.zoom*f:1));if(isXml(P.cur))renderXml();else draw();tip(`Zoom ${Math.round(P.zoom*100)} %`)}
+$('#lZp').onclick=()=>zoom(1.2);$('#lZm').onclick=()=>zoom(1/1.2);
+$('#lFit').onclick=()=>{P.fit=P.fit==='page'?'largeur':'page';store.set('lfit',P.fit);P.zoom=1;syncBar();draw()};
+$('#lRot').onclick=()=>{const r=P.cur;r.rot=((r.rot||0)+90)%360;P.cache.clear();dbPut(r);draw()};
+$('#lTwo').onclick=()=>{P.two=!P.two;store.set('ltwo',P.two?'1':'0');syncBar();draw()};
+$('#lNight').onclick=()=>{P.night=!P.night;store.set('lnight',P.night?'1':'0');syncBar()};
+$('#lFs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(L.requestFullscreen)L.requestFullscreen().catch(()=>tip('Plein écran indisponible'));else tip('Plein écran indisponible')};
+$('#lTr').onchange=e=>{const r=P.cur;r.tr=parseInt(e.target.value,10)||0;dbPut(r);renderXml()};
+/* gestes : toucher les bords pour tourner, le centre pour masquer la barre, glisser horizontalement */
+let pd=null;
+Z.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:Date.now(),moved:false}});
+Z.addEventListener('pointermove',e=>{if(pd&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>12)pd.moved=true});
+Z.addEventListener('pointerup',e=>{if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y,p0=pd;pd=null;
+ if(Math.abs(dx)>60&&Math.abs(dy)<50&&Date.now()-p0.t<700&&Z.scrollWidth<=Z.clientWidth+2){go(dx<0?1:-1);return}
+ if(p0.moved||e.button>0)return;const rc=Z.getBoundingClientRect(),x=(e.clientX-rc.left)/rc.width;
+ if(x<.3)go(-1);else if(x>.7)go(1);else{L.classList.toggle('nobar');if(L.classList.contains('nobar'))tip('Touche le centre pour réafficher la barre')}});
+Z.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1)}},{passive:false});
+document.addEventListener('keydown',e=>{if(L.hidden||e.altKey||e.metaKey||(e.ctrlKey&&!['+','-','=','0'].includes(e.key)))return;const k=e.key;if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||(e.target.tagName==='BUTTON'&&(k===' '||k==='Enter')))return;
+ if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k)){e.preventDefault();go(k===' '&&e.shiftKey?-1:1)}
+ else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){e.preventDefault();go(-1)}
+ else if(k==='Home'&&!isXml(P.cur)){e.preventDefault();P.page=1;draw()}else if(k==='End'&&!isXml(P.cur)){e.preventDefault();P.page=P.pages;draw()}
+ else if(k==='+'||k==='='){e.preventDefault();zoom(1.2)}else if(k==='-'){e.preventDefault();zoom(1/1.2)}else if(k==='0'){e.preventDefault();zoom(0)}
+ else if(k==='Escape'&&!document.fullscreenElement){e.preventDefault();$('#lClose').click()}});
+let rzT=0,lastW=0,lastH=0;new ResizeObserver(()=>{if(L.hidden||!P.cur)return;const w=Z.clientWidth,h=Z.clientHeight;if(w===lastW&&h===lastH)return;lastW=w;lastH=h;clearTimeout(rzT);rzT=setTimeout(()=>{if(isXml(P.cur)){if(P.osmd)renderXml()}else draw()},150)}).observe(Z);
+tabHooks.push(t=>{if(t==='partitions')renderLib()});
+if(document.body.dataset.tab==='partitions')renderLib();
+
+/* ===== app installable (PWA) ===== */
+const qs=new URLSearchParams(location.search);
+if(qs.has('partage')||qs.has('ouvrir')){const n=+qs.get('partage');history.replaceState(null,'',location.pathname+'#partitions');show('partitions');if(qs.has('partage'))pMsg(n?`${n} partition${n>1?'s reçues':' reçue'} par partage.`:'Aucun fichier reconnu dans le partage (formats acceptés : PDF, images, MusicXML).')}
+if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=[];for(const h of p.files){try{fs.push(await h.getFile())}catch(e){}}if(!fs.length)return;location.hash='partitions';show('partitions');addFiles(fs,{open:fs.length===1})});
+let instEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;$('#instBtn').hidden=false});
+$('#instBtn').onclick=async()=>{if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;$('#instBtn').hidden=true};
+addEventListener('appinstalled',()=>{$('#instBtn').hidden=true;instEvt=null});
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
 }
 </script>
 </body></html>

@@ -1,0 +1,51 @@
+{
+  "id": "./",
+  "name": "Boîte à outils musique",
+  "short_name": "Musique",
+  "description": "Piano, saxophone, basse (accordeur, manche, métronome) et liseuse de partitions.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f3f0",
+  "theme_color": "#151515",
+  "categories": ["music", "education", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Partitions", "short_name": "Partitions", "url": "./#partitions", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Accordeur de basse", "short_name": "Accordeur", "url": "./#basse", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Piano", "short_name": "Piano", "url": "./#piano", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Saxophone", "short_name": "Saxophone", "url": "./#saxophone", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "file_handlers": [
+    {
+      "action": "./?ouvrir=1#partitions",
+      "accept": {
+        "application/pdf": [".pdf"],
+        "application/vnd.recordare.musicxml+xml": [".musicxml"],
+        "application/vnd.recordare.musicxml": [".mxl"]
+      }
+    }
+  ],
+  "share_target": {
+    "action": "./partage",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "partitions",
+          "accept": ["application/pdf", ".pdf", "image/*", "application/vnd.recordare.musicxml+xml", "application/vnd.recordare.musicxml", ".musicxml", ".mxl", ".xml"]
+        }
+      ]
+    }
+  },
+  "launch_handler": { "client_mode": "focus-existing" }
+}
