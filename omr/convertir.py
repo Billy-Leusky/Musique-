@@ -13,7 +13,7 @@ import glob, os, re, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fusion
 
-AUDIVERIS = os.environ.get('AUDIVERIS', '/opt/audiveris/bin/Audiveris')
+AUDIVERIS = os.environ.get('OMR_AUDIVERIS', '/opt/audiveris/bin/Audiveris')
 CIBLE, MINI = 22, 16          # interligne visé et seuil de deuxième passage (pixels)
 PDF_DPI = 300                 # résolution de lecture des PDF par défaut d'Audiveris
 
