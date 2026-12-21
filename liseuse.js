@@ -314,7 +314,9 @@ function setHTML(){const r=S.cur,x=isXml(r),pdf=r.kind==='pdf';
  h+=`<h3>Défilement automatique</h3><div class="lrow"><button class="btn" data-k="as">${AS.on?'⏹ Arrêter':'▶ Démarrer'}</button><input type="range" min="1" max="10" data-k="asv" value="${AS.v}" aria-label="Vitesse de défilement"></div><p class="lnote">${x?'Pendant la lecture audio, la partition suit déjà la musique.':'En mode « une à une », la page suivante arrive toute seule en bas de page.'}</p>`;
  h+=`<h3>Métronome</h3><div class="lrow"><span class="lgrp"><button class="ib" data-k="bm" aria-label="Moins vite">−</button><b class="lzv" id="lBpm">${met.bpm}</b><button class="ib" data-k="bp" aria-label="Plus vite">+</button></span><button class="btn" data-k="met">${met.on?'⏹ Arrêter':'▶ Démarrer'}</button></div>`;
  if(!x)h+=`<h3>Annotations</h3><div class="lrow"><button class="btn" data-k="pen">✏️ Annoter</button><button class="btn" data-k="anclr">Effacer la page</button></div><p class="lnote">Stylo, surligneur et gomme. Les annotations sont enregistrées avec la partition.</p>
-<h3>Écouter la partition</h3><p class="lnote">La lecture audio a besoin d'un fichier <b>MusicXML</b> : un PDF ou une photo n'est qu'une image. Pour la convertir en partition jouable (reconnaissance optique de partition) :</p>
+<h3>Écouter la partition</h3><p class="lnote">La lecture audio a besoin d'un fichier <b>MusicXML</b> : un PDF ou une photo n'est qu'une image. L'app peut la convertir en partition jouable (reconnaissance optique avec Audiveris, 1 à 3 minutes).</p>
+<div class="lrow"><button class="btn" data-k="omr"${OMR.busy?' disabled':''}>🎼 Convertir en partition jouable</button></div><p class="lnote" id="lOmrS" aria-live="polite">${esc(OMR.msg)}</p>
+<p class="lnote">Le fichier est envoyé à un service de conversion (Cloudflare et GitHub), puis effacé sous 3 heures. Marche le mieux avec un PDF net ou une photo bien droite et bien éclairée. Autres solutions :</p>
 <ul class="lnote" style="padding-left:18px;margin:4px 0"><li><b>MuseScore</b> (gratuit, ordinateur) : Fichier › Importer un PDF, puis Fichier › Exporter › MusicXML.</li><li><b>Audiveris</b> (gratuit, ordinateur) : ouvre le PDF ou l'image, puis exporte en MusicXML.</li><li>Applis mobiles de scan de partitions (ex. PlayScore 2) : photographie la page, puis exporte en MusicXML.</li></ul>
 <p class="lnote">Importe ensuite le fichier MusicXML ici : tu pourras l'écouter, le transposer et le jouer en boucle. Vérifie les notes, la reconnaissance fait parfois des erreurs, surtout sur les photos et les partitions manuscrites.</p>`;
  else h+=`<h3>Lecture audio</h3><p class="lnote">Barre du bas : ▶ pour jouer, − + pour le tempo, 🔁 pour répéter un passage, 🎛 pour choisir les instruments. Appui long sur une mesure pour démarrer à cet endroit.</p>`;
@@ -340,7 +342,40 @@ $('#lShB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  else if(k==='as'){AS.on?asStop():(sheet(null),asStart());fillSheet()}
  else if(k==='bm'||k==='bp'){setBpm(met.bpm+(k==='bp'?5:-5));$('#lBpm').textContent=met.bpm}
  else if(k==='met'){met.on?rmStop():rmStart();fillSheet()}
- else if(k==='pen')penMode(true);else if(k==='anclr')clearPage()});
+ else if(k==='pen')penMode(true);else if(k==='anclr')clearPage();else if(k==='omr')omrRun()});
+
+/* ---- conversion PDF / image → MusicXML (relais Cloudflare + GitHub Actions + Audiveris) ---- */
+const RELAIS='https://musique-omr.billy-leusky.workers.dev';
+const OMR={busy:false,msg:''};
+const omrSay=m=>{OMR.msg=m;const e=$('#lOmrS');if(e)e.textContent=m};
+async function omrFile(r){const t=r.blob.type;
+ if(r.kind==='pdf'||/^image\/(png|jpeg|tiff)$/.test(t))return r.blob;
+ const b=await createImageBitmap(r.blob),c=document.createElement('canvas');c.width=b.width;c.height=b.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0);b.close();
+ return new Promise(res=>c.toBlob(res,'image/png'))}
+async function omrRun(){const r=S.cur;if(!r||OMR.busy)return;
+ if(!navigator.onLine){omrSay('Il faut être connecté à Internet pour convertir.');return}
+ OMR.busy=true;const btn=$('#lShB [data-k=omr]');if(btn)btn.disabled=true;const nom=r.name;
+ try{omrSay('Envoi du fichier…');const body=await omrFile(r);
+  if(body.size>20*1048576)throw new Error('Fichier trop gros pour la conversion (20 Mo max).');
+  let res=await fetch(RELAIS+'/convertir',{method:'POST',body});let j=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(j.erreur||'Le service de conversion ne répond pas.');
+  const id=j.id,t0=Date.now();
+  for(;;){await new Promise(z=>setTimeout(z,5000));
+   const s=Math.round((Date.now()-t0)/1000);
+   try{res=await fetch(RELAIS+'/etat/'+id,{cache:'no-store'});j=await res.json()}catch(e){j={etat:'?'}}
+   if(j.etat==='fini')break;
+   if(j.etat==='erreur'||res.status===404)throw new Error(j.message||j.erreur||'La conversion a échoué.');
+   if(s>15*60)throw new Error('La conversion prend trop de temps. Réessaie plus tard.');
+   omrSay(`${j.etat==='encours'?'Reconnaissance des notes':'En attente du serveur de conversion'}… ${Math.floor(s/60)} min ${String(s%60).padStart(2,'0')} s (compte 1 à 3 min)`)}
+  res=await fetch(RELAIS+'/resultat/'+id,{cache:'no-store'});if(!res.ok)throw new Error('Impossible de récupérer la partition convertie.');
+  const f=new File([await res.blob()],nom+' (convertie).mxl',{type:'application/vnd.recordare.musicxml'});
+  const added=await M.addFiles([f]);if(!added||!added.length)throw new Error('La partition convertie n\'a pas pu être enregistrée.');
+  omrSay('');OMR.busy=false;
+  if(!L.hidden&&S.cur===r&&confirm(`« ${nom} » est convertie et ajoutée à ta bibliothèque. L'ouvrir maintenant ?\n\nVérifie les notes : la reconnaissance fait parfois des erreurs.`))openScore(added[0].id);
+  else M.pMsg(`« ${nom} (convertie) » a été ajoutée. Vérifie les notes : la reconnaissance fait parfois des erreurs.`)}
+ catch(e){omrSay('⚠️ '+(e.message==='Failed to fetch'?'Le service de conversion est injoignable.':e.message));M.pMsg('Conversion de « '+nom+' » : '+OMR.msg.replace('⚠️ ',''))}
+ finally{OMR.busy=false;const b2=$('#lShB [data-k=omr]');if(b2)b2.disabled=false}}
+
 $('#lShB').addEventListener('change',e=>{const t=e.target,k=t.dataset.k,r=S.cur;if(!k||!r)return;const on=t.checked,i=+t.dataset.i;
  if(k==='two'){S.two=on;store.set('ltwo',on?'1':'0');draw()}
  else if(k==='crop'){S.crop=on;store.set('lcrop',on?'1':'0');draw({keep:true})}

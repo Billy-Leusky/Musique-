@@ -1,0 +1,71 @@
+# Reconnaissance de partition (PDF / image → MusicXML) avec Audiveris (AGPL-3.0).
+# Lancée par le relais Cloudflare (omr/src/index.js) quand l'app envoie un fichier.
+name: Conversion de partition
+run-name: Conversion ${{ inputs.id }}
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Identifiant de la conversion
+        required: true
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: omr-${{ inputs.id }}
+jobs:
+  convertir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ID: ${{ inputs.id }}
+      RELAIS: https://musique-omr.billy-leusky.workers.dev
+      AUDIVERIS: 5.11.0
+      TESSDATA_PREFIX: /usr/share/tesseract-ocr/5/tessdata
+    steps:
+      - name: Vérifier l'identifiant
+        run: |
+          [[ "$ID" =~ ^[a-f0-9]{32}$ ]] || { echo "identifiant invalide"; exit 1; }
+      - name: Jeton d'identité GitHub
+        run: |
+          T=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=musique-omr" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])')
+          echo "::add-mask::$T"
+          echo "OIDC=$T" >> "$GITHUB_ENV"
+      - name: Récupérer le fichier
+        run: |
+          curl -fsS -D h.txt -o "entree" -H "Authorization: Bearer $OIDC" "$RELAIS/tache/$ID"
+          EXT=$(grep -i '^x-type:' h.txt | tr -d '\r' | awk '{print $2}')
+          [[ "$EXT" =~ ^(pdf|png|jpg|tif)$ ]] || EXT=png
+          mkdir -p in && mv entree "in/partition.$EXT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/audiveris.deb
+          key: audiveris-${{ env.AUDIVERIS }}
+      - name: Installer Audiveris
+        run: |
+          [ -s ~/audiveris.deb ] || curl -fsSL -o ~/audiveris.deb "https://github.com/Audiveris/audiveris/releases/download/$AUDIVERIS/Audiveris-$AUDIVERIS-ubuntu24.04-x86_64.deb"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libgtk-3-0t64 tesseract-ocr-eng tesseract-ocr-fra >/dev/null
+          sudo dpkg-deb -x ~/audiveris.deb /
+          sudo sed -i "s/-Xmx8G/-Xmx6G/" /opt/audiveris/lib/app/Audiveris.cfg
+      - name: Reconnaissance
+        id: omr
+        run: |
+          mkdir -p out
+          timeout 600 /opt/audiveris/bin/Audiveris -batch -export -output out -- in/* > journal.txt 2>&1 || true
+          tail -n 30 journal.txt
+          F=$(find out -name '*.mxl' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
+          echo "fichier=$F" >> "$GITHUB_OUTPUT"
+          echo "pages=$(find out -name '*.mxl' | wc -l)" >> "$GITHUB_OUTPUT"
+      - name: Renvoyer le résultat
+        if: always()
+        env:
+          F: ${{ steps.omr.outputs.fichier }}
+          PAGES: ${{ steps.omr.outputs.pages }}
+        run: |
+          if [ -n "$F" ] && [ -s "$F" ]; then
+            curl -fsS -X PUT -H "Authorization: Bearer $OIDC" -H "X-Pages: ${PAGES:-1}" --data-binary @"$F" "$RELAIS/tache/$ID/resultat"
+          else
+            M="Aucune portée reconnue. Essaie une image plus nette, bien droite, en 300 dpi."
+            curl -fsS -X PUT -H "Authorization: Bearer $OIDC" -H "X-Erreur: $(python3 -c 'import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))' "$M")" "$RELAIS/tache/$ID/resultat"
+          fi

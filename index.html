@@ -570,7 +570,7 @@ $('#instBtn').onclick=async()=>{if(!instEvt)return;instEvt.prompt();try{await in
 addEventListener('appinstalled',()=>{$('#instBtn').hidden=true;instEvt=null});
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
-window.MA={$,$$,A,tone,piano,detect,store,opts,esc,dec,LET,ACC,KEYS,keyOf,spell,SC,SCG,scOpts,CH,SH,FL,show,tabHooks,met,setBpm,metStart,metStop,click,drawBeats,osmdLib,scoresAll:dbAll,fmtDur,ST,dbGet,dbPut,pMsg,renderLib,pdfjs,pdfOpts};
+window.MA={$,$$,A,tone,piano,detect,store,opts,esc,dec,LET,ACC,KEYS,keyOf,spell,SC,SCG,scOpts,CH,SH,FL,show,tabHooks,met,setBpm,metStart,metStop,click,drawBeats,osmdLib,scoresAll:dbAll,fmtDur,ST,dbGet,dbPut,pMsg,renderLib,pdfjs,pdfOpts,addFiles};
 }
 </script>
 <script src="liseuse.js"></script>

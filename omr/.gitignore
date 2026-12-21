@@ -1,3 +1,4 @@
 node_modules/
 Audiveris.deb
 .wrangler/
+.dev.vars
