@@ -84,17 +84,46 @@ def etats(part):
     return out
 
 
-def injecter(mesure, etat):
+def cle(e):
+    return ET.tostring(e)
+
+
+def injecter(mesure, etat, courant):
+    """Ajoute à la mesure l'état de sa partie d'origine, seulement ce qui diffère de l'état courant
+    de la partie fusionnée (sinon l'affichage répéterait chiffrage et clés à chaque changement)."""
     a = mesure.find('attributes')
+    ajouts = []
+    for t in ETATS:
+        if a is not None and a.find(t) is not None:
+            continue
+        for e in etat.get(t, []):
+            prec = [c for c in courant.get(t, []) if c.get('number', '1') == e.get('number', '1')] if t == 'clef' else courant.get(t, [])
+            if not prec or all(cle(e) != cle(c) for c in prec):
+                ajouts.append(copy.deepcopy(e))
+    if not ajouts:
+        return
     if a is None:
         a = ET.Element('attributes')
-        pos = 1 if mesure.find('print') is not None and list(mesure)[0].tag == 'print' else 0
+        pos = 1 if len(mesure) and list(mesure)[0].tag == 'print' else 0
         mesure.insert(pos, a)
-    for t in ETATS:
-        if a.find(t) is None and etat.get(t):
-            for e in etat[t]:
-                a.append(copy.deepcopy(e))
+    for e in ajouts:
+        a.append(e)
     a[:] = sorted(list(a), key=lambda e: ORDRE.index(e.tag) if e.tag in ORDRE else 99)
+
+
+def suivre(courant, mesure):
+    for a in mesure.findall('attributes'):
+        for t in ETATS:
+            els = a.findall(t)
+            if not els:
+                continue
+            if t == 'clef':
+                par = {c.get('number', '1'): c for c in courant.get('clef', [])}
+                for c in els:
+                    par[c.get('number', '1')] = c
+                courant['clef'] = list(par.values())
+            else:
+                courant[t] = els
 
 
 def fusionner(xml):
@@ -133,13 +162,14 @@ def fusionner(xml):
             continue
         mesures = {i: parts[i].findall('measure') for i in idx}
         etat = {i: etats(parts[i]) for i in idx}
-        nouvelles, source_prec = [], None
+        nouvelles, source_prec, courant = [], None, {}
         for j in range(n):
             s = sys_de[j]
             src = next((i for i in idx if pres[i][s]), idx[0])
             m = copy.deepcopy(mesures[src][j])
             if source_prec is not None and src != source_prec:
-                injecter(m, etat[src][j])
+                injecter(m, etat[src][j], courant)
+            suivre(courant, m)
             source_prec = src
             nouvelles.append(m)
         for m in base.findall('measure'):
