@@ -16,16 +16,19 @@ concurrency:
 jobs:
   convertir:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       ID: ${{ inputs.id }}
       RELAIS: https://musique-omr.billy-leusky.workers.dev
       AUDIVERIS: 5.11.0
-      TESSDATA_PREFIX: /usr/share/tesseract-ocr/5/tessdata
+      TESSDATA_PREFIX: /home/runner/tessdata
     steps:
       - name: Vérifier l'identifiant
         run: |
           [[ "$ID" =~ ^[a-f0-9]{32}$ ]] || { echo "identifiant invalide"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: omr
       - name: Jeton d'identité GitHub
         run: |
           T=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=musique-omr" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])')
@@ -39,24 +42,26 @@ jobs:
           mkdir -p in && mv entree "in/partition.$EXT"
       - uses: actions/cache@v4
         with:
-          path: ~/audiveris.deb
-          key: audiveris-${{ env.AUDIVERIS }}
+          path: |
+            ~/audiveris.deb
+            ~/tessdata
+          key: audiveris-${{ env.AUDIVERIS }}-tessdata-1
       - name: Installer Audiveris
         run: |
           [ -s ~/audiveris.deb ] || curl -fsSL -o ~/audiveris.deb "https://github.com/Audiveris/audiveris/releases/download/$AUDIVERIS/Audiveris-$AUDIVERIS-ubuntu24.04-x86_64.deb"
+          mkdir -p ~/tessdata
+          for l in eng fra deu ita; do [ -s ~/tessdata/$l.traineddata ] || curl -fsSL -o ~/tessdata/$l.traineddata "https://raw.githubusercontent.com/tesseract-ocr/tessdata/main/$l.traineddata"; done
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends libgtk-3-0t64 tesseract-ocr-eng tesseract-ocr-fra >/dev/null
+          sudo apt-get install -y -qq --no-install-recommends libgtk-3-0t64 imagemagick >/dev/null
           sudo dpkg-deb -x ~/audiveris.deb /
           sudo sed -i "s/-Xmx8G/-Xmx6G/" /opt/audiveris/lib/app/Audiveris.cfg
       - name: Reconnaissance
         id: omr
         run: |
-          mkdir -p out
-          timeout 600 /opt/audiveris/bin/Audiveris -batch -export -output out -- in/* > journal.txt 2>&1 || true
-          tail -n 30 journal.txt
-          F=$(find out -name '*.mxl' -printf '%s %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
-          echo "fichier=$F" >> "$GITHUB_OUTPUT"
-          echo "pages=$(find out -name '*.mxl' | wc -l)" >> "$GITHUB_OUTPUT"
+          set +e
+          timeout 1500 python3 omr/convertir.py in/* resultat.mxl
+          [ -s resultat.mxl ] && echo "fichier=resultat.mxl" >> "$GITHUB_OUTPUT"
+          echo "pages=1" >> "$GITHUB_OUTPUT"
       - name: Renvoyer le résultat
         if: always()
         env:

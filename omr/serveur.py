@@ -65,20 +65,16 @@ class H(BaseHTTPRequestHandler):
             try:
                 src = os.path.join(d, 'partition' + ext)
                 open(src, 'wb').write(data)
-                out = os.path.join(d, 'out')
-                os.makedirs(out)
-                p = subprocess.run([BIN, '-batch', '-export', '-output', out, '--', src],
-                                   capture_output=True, text=True, timeout=600)
-                files = glob.glob(os.path.join(out, '**', '*.mxl'), recursive=True)
-                if not files:
-                    log = (p.stdout + p.stderr)[-1500:]
-                    print(log, flush=True)
+                res = os.path.join(d, 'resultat.mxl')
+                p = subprocess.run(['python3', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'convertir.py'), src, res],
+                                   capture_output=True, text=True, timeout=1900)
+                if p.returncode != 0 or not os.path.exists(res):
+                    print((p.stdout + p.stderr)[-1500:], flush=True)
                     return self._send(422, '{"erreur":"Aucune portée reconnue dans ce fichier."}'.encode())
-                body = open(merge(files), 'rb').read()
+                body = open(res, 'rb').read()
                 self.send_response(200)
                 self._cors()
                 self.send_header('Content-Type', 'application/vnd.recordare.musicxml')
-                self.send_header('X-Pages', str(len(files)))
                 self.send_header('Content-Length', str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)

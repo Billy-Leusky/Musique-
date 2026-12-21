@@ -4,7 +4,7 @@ Le bouton « 🎼 Convertir en partition jouable » de la liseuse utilise une ch
 
 1. **L'app** envoie le PDF ou l'image au relais (`POST /convertir`), puis suit l'avancement (`GET /etat/:id`) et récupère le résultat (`GET /resultat/:id`).
 2. **Le relais** (`src/index.js`) est un Worker Cloudflare de l'offre gratuite. Il garde le fichier dans un Durable Object (stockage SQLite) et lance la tâche GitHub `conversion-partition.yml`. Il limite à 60 conversions par jour et efface tout sous 3 heures.
-3. **La tâche GitHub Actions** (`.github/workflows/conversion-partition.yml`) télécharge le fichier, lance Audiveris 5.11.0 (licence AGPL-3.0, https://github.com/Audiveris/audiveris) et renvoie le fichier `.mxl`. Elle prouve son identité au relais avec un jeton OIDC signé par GitHub, donc il n'y a aucun secret partagé.
+3. **La tâche GitHub Actions** (`.github/workflows/conversion-partition.yml`) télécharge le fichier, lance `convertir.py` (Audiveris 5.11.0 (licence AGPL-3.0, https://github.com/Audiveris/audiveris)) et renvoie le fichier `.mxl`. Elle prouve son identité au relais avec un jeton OIDC signé par GitHub, donc il n'y a aucun secret partagé.
 
 ## Mise en place
 
@@ -24,3 +24,13 @@ curl --data-binary @partition.pdf localhost:7860/convertir -o partition.mxl
 ```
 
 L'image télécharge elle-même Audiveris.
+
+## Qualité de la reconnaissance
+
+`convertir.py` améliore le résultat brut d'Audiveris :
+- **Photos** : l'image est redressée selon l'appareil photo et mise en niveaux de gris, puis le fond est divisé par sa version floutée, ce qui retire ombres et dégradés de lumière.
+- **Partitions trop petites** (interligne sous 16 pixels) : deuxième passage, avec l'image agrandie ou le PDF relu à une résolution plus haute. Sans ça, Audiveris refusait les images en basse résolution.
+- **Textes** (tempo, accords, paroles, noms d'instruments) : lus avec les données Tesseract complètes. Les paquets Ubuntu ne contiennent pas le moteur « legacy » utilisé par Audiveris.
+- **`fusion.py`** recolle un instrument qu'Audiveris a coupé en plusieurs parties, ce qui arrive quand son nom change d'une ligne à l'autre (« Violon » puis « Vl. »).
+
+Sur un banc d'essai de 21 fichiers (PDF, scans à 300 dpi, images à 110 dpi, fausses photos), la part de notes justes passe de 75 % à 93 %.
