@@ -1,6 +1,6 @@
 """Petit serveur HTTP : POST /convertir (corps = PDF ou image) -> fichier MusicXML compressé (.mxl).
 Lance Audiveris en mode batch. Une seule conversion à la fois."""
-import glob, os, shutil, subprocess, tempfile, threading, zipfile, io
+import re, urllib.parse, glob, os, shutil, subprocess, tempfile, threading, zipfile, io
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MAX = 40 * 1024 * 1024
@@ -66,7 +66,10 @@ class H(BaseHTTPRequestHandler):
                 src = os.path.join(d, 'partition' + ext)
                 open(src, 'wb').write(data)
                 res = os.path.join(d, 'resultat.mxl')
-                p = subprocess.run(['python3', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'convertir.py'), src, res],
+                q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                ins = (q.get('instrument') or [''])[0]
+                ins = ins if re.fullmatch(r'[a-z-]{0,20}', ins) else ''
+                p = subprocess.run(['python3', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'convertir.py'), src, res, ins],
                                    capture_output=True, text=True, timeout=1900)
                 if p.returncode != 0 or not os.path.exists(res):
                     print((p.stdout + p.stderr)[-1500:], flush=True)

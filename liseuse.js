@@ -314,7 +314,8 @@ function setHTML(){const r=S.cur,x=isXml(r),pdf=r.kind==='pdf';
  h+=`<h3>Défilement automatique</h3><div class="lrow"><button class="btn" data-k="as">${AS.on?'⏹ Arrêter':'▶ Démarrer'}</button><input type="range" min="1" max="10" data-k="asv" value="${AS.v}" aria-label="Vitesse de défilement"></div><p class="lnote">${x?'Pendant la lecture audio, la partition suit déjà la musique.':'En mode « une à une », la page suivante arrive toute seule en bas de page.'}</p>`;
  h+=`<h3>Métronome</h3><div class="lrow"><span class="lgrp"><button class="ib" data-k="bm" aria-label="Moins vite">−</button><b class="lzv" id="lBpm">${met.bpm}</b><button class="ib" data-k="bp" aria-label="Plus vite">+</button></span><button class="btn" data-k="met">${met.on?'⏹ Arrêter':'▶ Démarrer'}</button></div>`;
  if(!x)h+=`<h3>Annotations</h3><div class="lrow"><button class="btn" data-k="pen">✏️ Annoter</button><button class="btn" data-k="anclr">Effacer la page</button></div><p class="lnote">Stylo, surligneur et gomme. Les annotations sont enregistrées avec la partition.</p>
-<h3>Écouter la partition</h3><p class="lnote">La lecture audio a besoin d'un fichier <b>MusicXML</b> : un PDF ou une photo n'est qu'une image. L'app peut la convertir en partition jouable (reconnaissance optique avec Audiveris, 1 à 3 minutes).</p>
+<h3>Écouter la partition</h3><p class="lnote">La lecture audio a besoin d'un fichier <b>MusicXML</b> : un PDF ou une photo n'est qu'une image. L'app peut la convertir en partition jouable (reconnaissance optique avec homr et Audiveris, 1 à 4 minutes).</p>
+<div class="lrow"><span>Instrument de la partition</span><select data-k="omrIns" aria-label="Instrument de la partition">${OMR_INS.map(([v,n])=>`<option value="${v}"${v===omrIns(r)?' selected':''}>${n}</option>`).join('')}</select></div><p class="lnote">Pour un instrument transpositeur (saxophone, clarinette, trompette…), choisis-le : la partition reste écrite comme sur la page, mais le son joué sera le son réel.</p>
 <div class="lrow"><button class="btn" data-k="omr"${OMR.busy?' disabled':''}>🎼 Convertir en partition jouable</button></div><p class="lnote" id="lOmrS" aria-live="polite">${esc(OMR.msg)}</p>
 <p class="lnote">Le fichier est envoyé à un service de conversion (Cloudflare et GitHub), puis effacé sous 3 heures. Marche le mieux avec un PDF net ou une photo bien droite et bien éclairée. Autres solutions :</p>
 <ul class="lnote" style="padding-left:18px;margin:4px 0"><li><b>MuseScore</b> (gratuit, ordinateur) : Fichier › Importer un PDF, puis Fichier › Exporter › MusicXML.</li><li><b>Audiveris</b> (gratuit, ordinateur) : ouvre le PDF ou l'image, puis exporte en MusicXML.</li><li>Applis mobiles de scan de partitions (ex. PlayScore 2) : photographie la page, puis exporte en MusicXML.</li></ul>
@@ -326,7 +327,7 @@ function mixHTML(){if(!PL.cfg)return'<p class="lnote">Cette partition ne contien
  let h=`<h3>Instruments</h3>`+c.parts.map((p,i)=>`<div class="lpart"><label class="lck"><input type="checkbox" data-k="pon" data-i="${i}"${p.on?' checked':''}> <b>${esc(PL.names[i])}</b></label>
 <div class="lrow"><select data-k="pins" data-i="${i}" aria-label="Instrument pour ${esc(PL.names[i])}">${Object.entries(INS).map(([k,v])=>`<option value="${k}"${k===p.ins?' selected':''}>${v}</option>`).join('')}</select><input type="range" min="0" max="100" data-k="pvol" data-i="${i}" value="${Math.round(p.vol*100)}" aria-label="Volume"></div></div>`).join('');
  if(c.parts.length>1)h+=`<p class="lnote">Décoche ta partie pour jouer avec l'accompagnement seulement.</p>`;
- h+=`<h3>Options</h3>`+ck('cin',c.cin,'Décompte d\'une mesure avant de jouer')+ck('clk',c.clk,'Clic du métronome pendant la lecture')+ck('fol',c.fol,'La partition défile avec la musique')+`<div class="lrow"><span>Volume général</span><input type="range" min="0" max="100" data-k="vol" value="${Math.round(c.vol*100)}" aria-label="Volume général"></div>`;
+ h+=`<h3>Options</h3>`+ck('cin',c.cin,'Décompte d\'une mesure avant de jouer')+ck('clk',c.clk,'Clic du métronome pendant la lecture')+ck('fol',c.fol,'La partition défile avec la musique')+ck('expr',c.expr!==false,'Respecter nuances et articulations (p, f, crescendo, staccato, accents, points d\'orgue)')+`<div class="lrow"><span>Volume général</span><input type="range" min="0" max="100" data-k="vol" value="${Math.round(c.vol*100)}" aria-label="Volume général"></div>`;
  h+=`<h3>Départ et boucle</h3><div class="lrow"><span>Commencer à la mesure</span><input type="number" min="${num(0)}" max="${num(SM.length-1)}" data-k="from" value="${fromN}"></div><p class="lnote">Astuce : un appui long sur une mesure de la partition la choisit comme départ.</p>
 <div class="lrow"><span>Boucle de la mesure</span><input type="number" data-k="la" value="${num(c.loop[0])}" aria-label="Début de la boucle"> à <input type="number" data-k="lb" value="${num(c.loop[1])}" aria-label="Fin de la boucle"></div>
 ${ck('lon',PL.loop,'Répéter ce passage en boucle')}${ck('up',c.up,'Accélérer de 5 % à chaque tour (jusqu\'à 100 %)')}
@@ -346,6 +347,10 @@ $('#lShB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 
 /* ---- conversion PDF / image → MusicXML (relais Cloudflare + GitHub Actions + Audiveris) ---- */
 const RELAIS='https://musique-omr.billy-leusky.workers.dev';
+const OMR_INS=[['','Automatique (sons réels)'],['piano','Piano'],['sax-alto','Saxophone alto (Mi♭)'],['sax-tenor','Saxophone ténor (Si♭)'],['sax-soprano','Saxophone soprano (Si♭)'],['sax-baryton','Saxophone baryton (Mi♭)'],['clarinette','Clarinette (Si♭)'],['trompette','Trompette (Si♭)'],['cor','Cor (Fa)'],['flute','Flûte'],['violon','Violon'],['guitare','Guitare'],['basse','Basse'],['chant','Chant']];
+const OMR_LIB={piano:'Piano','sax-alto':'Saxophone','sax-tenor':'Saxophone','sax-soprano':'Saxophone','sax-baryton':'Saxophone',guitare:'Guitare',basse:'Basse',chant:'Chant'};
+function omrIns(r){const v=r&&r.omrIns!=null?r.omrIns:store.get('omr.ins',null);if(v!=null&&OMR_INS.some(x=>x[0]===v))return v;
+ return ({Piano:'piano',Saxophone:'sax-alto',Basse:'basse',Guitare:'guitare',Chant:'chant'})[r&&r.inst]||''}
 const OMR={busy:false,msg:''};
 const omrSay=m=>{OMR.msg=m;const e=$('#lOmrS');if(e)e.textContent=m};
 async function omrFile(r){const t=r.blob.type;
@@ -357,7 +362,7 @@ async function omrRun(){const r=S.cur;if(!r||OMR.busy)return;
  OMR.busy=true;const btn=$('#lShB [data-k=omr]');if(btn)btn.disabled=true;const nom=r.name;
  try{omrSay('Envoi du fichier…');const body=await omrFile(r);
   if(body.size>20*1048576)throw new Error('Fichier trop gros pour la conversion (20 Mo max).');
-  let res=await fetch(RELAIS+'/convertir',{method:'POST',body});let j=await res.json().catch(()=>({}));
+  const ins=omrIns(r);let res=await fetch(RELAIS+'/convertir'+(ins?'?instrument='+encodeURIComponent(ins):''),{method:'POST',body});let j=await res.json().catch(()=>({}));
   if(!res.ok)throw new Error(j.erreur||'Le service de conversion ne répond pas.');
   const id=j.id,t0=Date.now();
   for(;;){await new Promise(z=>setTimeout(z,5000));
@@ -366,10 +371,11 @@ async function omrRun(){const r=S.cur;if(!r||OMR.busy)return;
    if(j.etat==='fini')break;
    if(j.etat==='erreur'||res.status===404)throw new Error(j.message||j.erreur||'La conversion a échoué.');
    if(s>15*60)throw new Error('La conversion prend trop de temps. Réessaie plus tard.');
-   omrSay(`${j.etat==='encours'?'Reconnaissance des notes':'En attente du serveur de conversion'}… ${Math.floor(s/60)} min ${String(s%60).padStart(2,'0')} s (compte 1 à 3 min)`)}
+   omrSay(`${j.etat==='encours'?'Reconnaissance des notes':'En attente du serveur de conversion'}… ${Math.floor(s/60)} min ${String(s%60).padStart(2,'0')} s (compte 1 à 4 min)`)}
   res=await fetch(RELAIS+'/resultat/'+id,{cache:'no-store'});if(!res.ok)throw new Error('Impossible de récupérer la partition convertie.');
   const f=new File([await res.blob()],nom+' (convertie).mxl',{type:'application/vnd.recordare.musicxml'});
   const added=await M.addFiles([f]);if(!added||!added.length)throw new Error('La partition convertie n\'a pas pu être enregistrée.');
+  if(OMR_LIB[ins]&&added[0].inst!==OMR_LIB[ins]){added[0].inst=OMR_LIB[ins];await dbPut(added[0]);renderLib()}
   omrSay('');OMR.busy=false;
   if(!L.hidden&&S.cur===r&&confirm(`« ${nom} » est convertie et ajoutée à ta bibliothèque. L'ouvrir maintenant ?\n\nVérifie les notes : la reconnaissance fait parfois des erreurs.`))openScore(added[0].id);
   else M.pMsg(`« ${nom} (convertie) » a été ajoutée. Vérifie les notes : la reconnaissance fait parfois des erreurs.`)}
@@ -382,12 +388,13 @@ $('#lShB').addEventListener('change',e=>{const t=e.target,k=t.dataset.k,r=S.cur;
  else if(k==='hc'){S.hc=on;store.set('lhc',on?'1':'0');syncBar();if(isXml(r))renderXml(true)}
  else if(k==='mnum'){S.mnum=on;store.set('lmnum',on?'1':'0');renderXml(true)}
  else if(k==='ncol'){S.ncol=on;store.set('lncol',on?'1':'0');renderXml(true)}
+ else if(k==='omrIns'){r.omrIns=t.value;store.set('omr.ins',t.value);save()}
  else if(k==='tr'){r.tr=parseInt(t.value,10)||0;save();renderXml(true)}
  else if(k==='st'){r.status=t.value;save()}
  else if(k==='asv'){AS.v=+t.value;store.set('lasv',AS.v);asUI()}
  else if(PL.cfg){const c=PL.cfg;
   if(k==='pon'){c.parts[i].on=on}else if(k==='pins'){c.parts[i].ins=t.value;demo(i)}else if(k==='pvol'){c.parts[i].vol=t.value/100;if(PL.pgs[i])PL.pgs[i].gain.value=c.parts[i].vol}
-  else if(k==='cin')c.cin=on;else if(k==='clk')c.clk=on;else if(k==='fol')c.fol=on;else if(k==='up')c.up=on;
+  else if(k==='cin')c.cin=on;else if(k==='clk')c.clk=on;else if(k==='fol')c.fol=on;else if(k==='expr')c.expr=on;else if(k==='up')c.up=on;
   else if(k==='vol'){c.vol=t.value/100;if(G)G.master.gain.value=c.vol}
   else if(k==='from'){setFrom(mIdx(t.value))}
   else if(k==='la'||k==='lb'){c.loop[k==='la'?0:1]=mIdx(t.value);if(c.loop[0]>c.loop[1])c.loop.reverse();if(PL.loop)setLoop()}
@@ -417,15 +424,15 @@ function ksBuf(c,f,kind){const key=kind+Math.round(f*4);let v=KS.get(key);if(v)r
  for(let i=N;i<Lb;i++)d[i]=dec*.5*(d[i-N]+(i>N?d[i-N-1]:0));
  let mx=0;for(let i=0;i<Math.min(Lb,N*4);i++)mx=Math.max(mx,Math.abs(d[i]));if(mx>0)for(let i=0;i<Lb;i++)d[i]/=mx;
  v={buf,rate:f*(N+.5)/sr,len};KS.set(key,v);if(KS.size>120)KS.delete(KS.keys().next().value);return v}
-function voice(c,out,kind,f,T,dur){const P=VEL[kind]||.2,end=T+Math.max(.06,dur);
+function voice(c,out,kind,f,T,dur,v=1){const P=(VEL[kind]||.2)*v,bri=clamp(.7+.3*v,.55,1.25),end=T+Math.max(.06,dur);
  if(kind==='guitare'||kind==='basse'){const b=ksBuf(c,f,kind),s=c.createBufferSource(),g=c.createGain(),rel=kind==='basse'?.07:.12;s.buffer=b.buf;s.playbackRate.value=b.rate;
   g.gain.setValueAtTime(P,T);g.gain.setTargetAtTime(0,end,rel);let n=s;if(kind==='basse'){const lpf=c.createBiquadFilter();lpf.frequency.value=1500;s.connect(lpf);n=lpf}n.connect(g);g.connect(out);s.start(T);s.stop(Math.min(end+rel*7,T+b.len/b.rate));return}
  const o=c.createOscillator(),lpf=c.createBiquadFilter(),g=c.createGain();o.setPeriodicWave(pwave(c,HARM[kind]?kind:'synth'));o.frequency.value=f;lpf.type='lowpass';o.connect(lpf);lpf.connect(g);g.connect(out);let stopAt;
  if(kind==='piano'||kind==='vibra'){const tau=kind==='vibra'?1.8:clamp(1.4*Math.sqrt(220/f),.3,2.2);
-  lpf.frequency.setValueAtTime(Math.min(f*(kind==='vibra'?5:9),12000),T);lpf.frequency.setTargetAtTime(Math.max(f*2.2,700),T,.45);
+  lpf.frequency.setValueAtTime(Math.min(f*(kind==='vibra'?5:9)*bri,12000),T);lpf.frequency.setTargetAtTime(Math.max(f*2.2,700),T,.45);
   g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(P,T+.004);g.gain.setTargetAtTime(0,T+.004,tau);g.gain.setTargetAtTime(0,end,kind==='vibra'?.35:.08);stopAt=end+(kind==='vibra'?2:.6)}
- else{const a0=Math.min({sax:.035,violon:.09,trompette:.03,clarinette:.04,flute:.06,orgue:.008}[kind]||.025,dur*.4),rel={violon:.12,orgue:.04,synth:.1,flute:.08}[kind]||.065,br={sax:5,violon:6,trompette:6,clarinette:5,flute:4,orgue:10}[kind]||4;
-  if(kind==='trompette'){lpf.frequency.setValueAtTime(f*1.6,T);lpf.frequency.linearRampToValueAtTime(Math.min(f*br,9000),T+a0+.04)}else lpf.frequency.value=Math.min(f*br,kind==='sax'?4800:9000);
+ else{const a0=Math.min(({sax:.035,violon:.09,trompette:.03,clarinette:.04,flute:.06,orgue:.008}[kind]||.025)*(v>1.25?.55:1),dur*.4),rel={violon:.12,orgue:.04,synth:.1,flute:.08}[kind]||.065,br={sax:5,violon:6,trompette:6,clarinette:5,flute:4,orgue:10}[kind]||4;
+  if(kind==='trompette'){lpf.frequency.setValueAtTime(f*1.6,T);lpf.frequency.linearRampToValueAtTime(Math.min(f*br*bri,9000),T+a0+.04)}else lpf.frequency.value=Math.min(f*br*bri,kind==='sax'?4800:9000);
   lpf.Q.value=kind==='sax'?2:.7;g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(P,T+a0);g.gain.setTargetAtTime(P*(kind==='orgue'?1:.8),T+a0,.15);g.gain.setTargetAtTime(0,end,rel/3);stopAt=end+rel*2.5;
   if((kind==='sax'||kind==='violon'||kind==='flute')&&dur>.35){const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=kind==='violon'?5.6:5.1;lg.gain.setValueAtTime(0,T);lg.gain.linearRampToValueAtTime(0,T+.22);lg.gain.linearRampToValueAtTime(f*(kind==='violon'?.006:.004),T+.6);lfo.connect(lg);lg.connect(o.frequency);lfo.start(T);lfo.stop(stopAt)}
   if((kind==='sax'||kind==='flute')&&G){const ns=c.createBufferSource(),bp=c.createBiquadFilter(),ng=c.createGain();ns.buffer=G.noise;ns.loop=true;bp.type='bandpass';bp.frequency.value=kind==='sax'?1900:2600;bp.Q.value=.8;const nv=P*(kind==='flute'?.22:.1);
@@ -449,19 +456,36 @@ function unroll(SM){const N=SM.length,ES=3,ST0=0,BJ=2,has=(a,t)=>(a||[]).some(x=
   if(has(Lr,ES)&&!has(Lr,BJ)){start=i+1;pass=1}
   i++}
  return ord}
-function buildPlayer(o){const sh=o.Sheet,ins=sh.Instruments,SM=sh.SourceMeasures,N=SM.length,byM=Array.from({length:N},()=>[]),sum=ins.map(()=>[0,0]);
+/* nuances : intensité (0..1 selon OSMD) en fonction du temps, par instrument ; crescendos et diminuendos en rampe */
+function dynMap(sh,ins){const SM=sh.SourceMeasures,pts=ins.map(()=>[]),ramps=ins.map(()=>[]);
+ const insOf=si=>{try{return ins.indexOf(sh.Staves[si].ParentInstrument)}catch(e){return -1}};
+ SM.forEach(sm=>(sm.StaffLinkedExpressions||[]).forEach((arr,si)=>{const p=insOf(si);if(p<0)return;for(const me of arr||[]){const t=me.AbsoluteTimestamp&&me.AbsoluteTimestamp.RealValue;if(t==null)continue;
+  const id=me.InstantaneousDynamic;if(id&&id.Volume>0)pts[p].push({t,v:id.Volume});
+  const cd=me.StartingContinuousDynamic;if(cd){const e=cd.EndMultiExpression||cd.endMultiExpression,te=e&&e.AbsoluteTimestamp?e.AbsoluteTimestamp.RealValue:t+1;ramps[p].push({t,te:Math.max(te,t+.125),up:(cd.DynamicType??cd.dynamicType)===0})}}}));
+ pts.forEach(a=>a.sort((x,y)=>x.t-y.t));
+ const base=(p,t)=>{let v=null;for(const x of pts[p]){if(x.t<=t+1e-6)v=x.v;else break}return v};
+ return (p,t)=>{if(!pts[p]||(!pts[p].length&&!ramps[p].length))return 1;let v=base(p,t);const r=ramps[p].find(r=>t>=r.t-1e-6&&t<r.te);
+  const fin=r=>{const v0=base(p,r.t)??.6,nx=pts[p].find(x=>x.t>=r.te-1e-6&&x.t<r.te+.5);return [v0,nx?nx.v:clamp(v0+(r.up?.25:-.25),.1,1)]};
+  if(r){const [v0,v1]=fin(r);v=v0+(v1-v0)*clamp((t-r.t)/(r.te-r.t),0,1)}
+  else{/* après un crescendo sans nuance d'arrivée, on garde le niveau atteint */const fr=ramps[p].filter(r=>r.te<=t+1e-6).pop();if(fr&&!pts[p].some(x=>x.t>fr.t+1e-6&&x.t<=t+1e-6))v=fin(fr)[1]}
+  return v==null?1:clamp(.3+.95*v,.3,1.3)}}
+/* articulations OSMD : 0 accent, 1 accent fort, 2 accent doux, 3-5 marcato, 6 staccato, 7 staccatissimo, 8 spiccato, 9 tenuto, 10-11 point d'orgue */
+function artMods(ve){let v=1,k=.97,ferm=false;for(const a of ve.Articulations||[]){const e=a.articulationEnum;
+ if(e===0)v*=1.35;else if(e===1||e===3||e===4||e===5){v*=1.5;k=Math.min(k,.8)}else if(e===2)v*=1.15;else if(e===6)k=Math.min(k,.45);else if(e===7||e===8)k=Math.min(k,.3);else if(e===9){k=1;v*=1.05}else if(e===10||e===11)ferm=true}
+ return {v,k,ferm}}
+function buildPlayer(o){const sh=o.Sheet,ins=sh.Instruments,SM=sh.SourceMeasures,N=SM.length,byM=Array.from({length:N},()=>[]),sum=ins.map(()=>[0,0]);let dyn=()=>1;try{dyn=dynMap(sh,ins)}catch(e){console.warn(e)}
  o.cursor.hide();o.cursor.reset();const it=o.cursor.Iterator;let si=0,guard=0;
  while(!it.EndReached&&guard++<300000){const m=it.CurrentMeasureIndex,t=it.currentTimeStamp.RealValue,notes=[];
-  for(const ve of it.CurrentVoiceEntries){if(ve.IsGrace)continue;let p=0;try{p=ins.indexOf(ve.ParentSourceStaffEntry.ParentStaff.ParentInstrument)}catch(e){}if(p<0)p=0;
+  let ferm=false;for(const ve of it.CurrentVoiceEntries){if(ve.IsGrace)continue;let p=0;try{p=ins.indexOf(ve.ParentSourceStaffEntry.ParentStaff.ParentInstrument)}catch(e){}if(p<0)p=0;const am=artMods(ve),dv=dyn(p,t);if(am.ferm)ferm=true;
    for(const n of ve.Notes){if(n.isRest()||!n.Pitch)continue;if(n.NoteTie&&n.NoteTie.StartNote&&n.NoteTie.StartNote!==n)continue;const d=n.NoteTie&&n.NoteTie.Duration?n.NoteTie.Duration.RealValue:n.Length.RealValue;if(!(d>0))continue;
-    let f=n.Pitch.Frequency;const tp=ins[p]&&ins[p].PlaybackTranspose||0;if(tp)f*=2**(tp/12);if(!(f>15&&f<9000))continue;notes.push({f,d,p});sum[p][0]+=f;sum[p][1]++}}
-  if(byM[m])byM[m].push({i:si,t,notes});si++;it.moveToNextVisibleVoiceEntry(false)}
+    let f=n.Pitch.Frequency;const tp=ins[p]&&ins[p].PlaybackTranspose||0;if(tp)f*=2**(tp/12);if(!(f>15&&f<9000))continue;notes.push({f,d:am.ferm?d*1.75:d,p,v:dv*am.v,k:am.k});sum[p][0]+=f;sum[p][1]++}}
+  if(byM[m])byM[m].push({i:si,t,notes,ferm});si++;it.moveToNextVisibleVoiceEntry(false)}
  o.cursor.reset();
  const len=SM.map((m,i)=>{const a=m.AbsoluteTimestamp.RealValue,b=i<N-1?SM[i+1].AbsoluteTimestamp.RealValue-a:0;return b>0?b:(m.Duration?m.Duration.RealValue:1)||1});
  const bpm0=sh.DefaultStartTempoInBpm||0,ord=unroll(SM),items=[];let pos=0;
  ord.forEach((m,oi)=>{const ts=SM[m].ActiveTimeSignature,den=ts&&ts.Denominator||4,bl=1/den,bpm=SM[m].TempoInBPM||bpm0||100,st=SM[m].AbsoluteTimestamp.RealValue;
   for(let k=0;k*bl<len[m]-1e-6;k++)items.push({pos:pos+k*bl,m,oi,beat:k,bpm});for(const s of byM[m])items.push({pos:pos+(s.t-st),m,oi,beat:-1,s,bpm});pos+=len[m]});
- items.sort((a,b)=>a.pos-b.pos||(a.s?1:0)-(b.s?1:0));items.forEach((x,i)=>x.w=(i+1<items.length?items[i+1].pos:pos)-x.pos);
+ items.sort((a,b)=>a.pos-b.pos||(a.s?1:0)-(b.s?1:0));items.forEach((x,i)=>{x.w=(i+1<items.length?items[i+1].pos:pos)-x.pos;if(x.s&&x.s.ferm)x.w*=1.75});
  PL.items=items;PL.ord=ord;PL.SM=SM;PL.names=ins.map((x,i)=>x.Name||`Partie ${i+1}`);
  const saved=S.cur.play,parts=ins.map((x,i)=>{const sp=saved&&saved.parts&&saved.parts[i];return sp&&INS[sp.ins]?sp:{on:true,ins:guessIns(x.Name,sum[i][1]?sum[i][0]/sum[i][1]:0),vol:.8}});
  PL.cfg=Object.assign({rate:1,cin:true,clk:false,fol:true,vol:.8,up:false,from:0,loop:[0,Math.min(N-1,3)]},saved||{},{parts});PL.cfg.from=clamp(PL.cfg.from||0,0,N-1);PL.cfg.loop=PL.cfg.loop.map(v=>clamp(v,0,N-1));
@@ -495,7 +519,7 @@ function sched(){const c=A();if(!c)return;while(PL.on&&!PL.endT&&PL.nextT<c.curr
   if(i>=PL.items.length){PL.endT=PL.nextT;break}
   const it=PL.items[i],spw=240/(it.bpm*PL.rate),T=PL.nextT;
   if(it.beat>=0){if(PL.cfg.clk)tick(c,PL.bus,T,it.beat===0);if(it.beat===0)PL.vq.push({T,i})}
-  if(it.s){for(const n of it.s.notes){const p=PL.cfg.parts[n.p];if(p&&p.on&&PL.pgs[n.p])voice(c,PL.pgs[n.p],p.ins,n.f,T,n.d*spw*.97)}PL.vq.push({T,i})}
+  if(it.s){for(const n of it.s.notes){const p=PL.cfg.parts[n.p];if(p&&p.on&&PL.pgs[n.p])voice(c,PL.pgs[n.p],p.ins,n.f,T,n.d*spw*(PL.cfg.expr===false?.97:n.k||.97),PL.cfg.expr===false?1:n.v||1)}PL.vq.push({T,i})}
   PL.lastOi=it.oi;PL.nextT=T+it.w*spw;PL.idx=i+1}}
 function frame(){if(!PL.on)return;const c=A(),now=c.currentTime-(c.outputLatency||0);let last=null,rt=false;
  while(PL.vq.length&&PL.vq[0].T<=now){const q=PL.vq.shift();if(q.rate)rt=true;else last=q}

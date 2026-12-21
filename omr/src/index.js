@@ -5,6 +5,7 @@
 // 3. L'app suit l'avancement (GET /etat/:id) puis récupère la partition (GET /resultat/:id).
 import { DurableObject } from 'cloudflare:workers';
 
+const INSTRUMENTS = ['', 'piano', 'sax-alto', 'sax-tenor', 'sax-soprano', 'sax-baryton', 'clarinette', 'trompette', 'cor', 'flute', 'violon', 'guitare', 'basse', 'chant'];
 const DEPOT = 'Billy-Leusky/musique-';
 const WORKFLOW = 'conversion-partition.yml';
 const AUDIENCE = 'musique-omr';
@@ -130,7 +131,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname, reg = env.REGISTRE.getByName('registre');
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
-    if (req.method === 'GET' && path === '/') return json(req, 200, { service: 'Reconnaissance de partitions (Audiveris via GitHub Actions)', ok: true });
+    if (req.method === 'GET' && path === '/') return json(req, 200, { service: 'Reconnaissance de partitions (homr + Audiveris via GitHub Actions)', ok: true });
     let m;
 
     /* côté app */
@@ -142,12 +143,14 @@ export default {
       if (!data.byteLength || data.byteLength > MAX) return json(req, 413, { erreur: 'Fichier vide ou trop gros (20 Mo max).' });
       const type = typeDe(new Uint8Array(data, 0, Math.min(8, data.byteLength)));
       if (!type) return json(req, 415, { erreur: 'Format non reconnu : envoie un PDF, PNG, JPG ou TIFF.' });
+      const instrument = url.searchParams.get('instrument') || '';
+      if (!INSTRUMENTS.includes(instrument)) return json(req, 400, { erreur: 'Instrument inconnu.' });
       const id = crypto.randomUUID().replace(/-/g, '');
       if (!(await reg.creer(id, type, data))) return json(req, 429, { erreur: 'Trop de conversions aujourd\'hui. Réessaie demain.' });
       const r = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/${WORKFLOW}/dispatches`, {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + env.GH_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'musique-omr', 'X-GitHub-Api-Version': '2022-11-28' },
-        body: JSON.stringify({ ref: 'main', inputs: { id } }),
+        body: JSON.stringify({ ref: 'main', inputs: { id, instrument } }),
       });
       if (!r.ok) {
         console.error('GitHub', r.status, await r.text());

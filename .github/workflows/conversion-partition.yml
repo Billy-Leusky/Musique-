@@ -1,4 +1,4 @@
-# Reconnaissance de partition (PDF / image → MusicXML) avec Audiveris (AGPL-3.0).
+# Reconnaissance de partition (PDF / image → MusicXML) avec homr et Audiveris (AGPL-3.0).
 # Lancée par le relais Cloudflare (omr/src/index.js) quand l'app envoie un fichier.
 name: Conversion de partition
 run-name: Conversion ${{ inputs.id }}
@@ -8,6 +8,10 @@ on:
       id:
         description: Identifiant de la conversion
         required: true
+      instrument:
+        description: Instrument de la partition (sax-alto, piano…), vide = automatique
+        required: false
+        default: ''
 permissions:
   contents: read
   id-token: write
@@ -19,6 +23,9 @@ jobs:
     timeout-minutes: 30
     env:
       ID: ${{ inputs.id }}
+      INSTRUMENT: ${{ inputs.instrument }}
+      HOMR: 1.0.0
+      OMR_HOMR: /home/runner/homr-venv/bin/homr
       RELAIS: https://musique-omr.billy-leusky.workers.dev
       AUDIVERIS: 5.11.0
       TESSDATA_PREFIX: /home/runner/tessdata
@@ -26,6 +33,7 @@ jobs:
       - name: Vérifier l'identifiant
         run: |
           [[ "$ID" =~ ^[a-f0-9]{32}$ ]] || { echo "identifiant invalide"; exit 1; }
+          [[ "$INSTRUMENT" =~ ^[a-z-]{0,20}$ ]] || { echo "instrument invalide"; exit 1; }
       - uses: actions/checkout@v4
         with:
           sparse-checkout: omr
@@ -54,12 +62,27 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends libgtk-3-0t64 imagemagick >/dev/null
           sudo dpkg-deb -x ~/audiveris.deb /
-          sudo sed -i "s/-Xmx8G/-Xmx6G/" /opt/audiveris/lib/app/Audiveris.cfg
+          sudo sed -i "s/-Xmx8G/-Xmx5G/" /opt/audiveris/lib/app/Audiveris.cfg
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ~/homr-venv
+          key: homr-${{ env.HOMR }}-py312-1
+      - name: Installer homr
+        run: |
+          if [ ! -x "$OMR_HOMR" ]; then
+            python -m venv ~/homr-venv
+            ~/homr-venv/bin/pip install -q "homr==$HOMR" onnxruntime
+          fi
+          "$OMR_HOMR" --init
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils >/dev/null
       - name: Reconnaissance
         id: omr
         run: |
           set +e
-          timeout 1500 python3 omr/convertir.py in/* resultat.mxl
+          timeout 1500 python3 omr/convertir.py in/* resultat.mxl "$INSTRUMENT"
           [ -s resultat.mxl ] && echo "fichier=resultat.mxl" >> "$GITHUB_OUTPUT"
           echo "pages=1" >> "$GITHUB_OUTPUT"
       - name: Renvoyer le résultat
