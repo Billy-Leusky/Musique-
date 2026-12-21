@@ -137,7 +137,7 @@ input[type=search]{flex:1;min-width:180px}
 @media(max-width:600px){.card{padding:14px}th,td{padding:7px 8px}.strings .btn{font-size:16px}.strings .btn small{font-size:11px}}
 </style></head><body data-tab="piano">
 <header>
-<div class="hd"><h1>Boîte à outils musique</h1><button class="inst" id="instBtn" hidden>⬇ Installer l'app</button></div>
+<div class="hd"><h1>Boîte à outils musique</h1><button class="inst" id="instBtn" hidden>⬇ Installer l'app</button><button class="inst" id="acctBtn" aria-haspopup="dialog">👤 <span id="acctLbl">Compte</span></button></div>
 <nav class="tabs" role="tablist">
 <button class="tab" role="tab" data-t="piano">Piano</button>
 <button class="tab" role="tab" data-t="saxophone"><span class="lg">Saxophone</span><span class="sm">Sax</span></button>
@@ -293,7 +293,11 @@ const CH={'Majeur':[[0,0],[4,2],[7,4]],'Mineur (m)':[[0,0],[3,2],[7,4]],'7 (domi
 const SUF={'Majeur':'','Mineur (m)':'m','Maj7 (7M)':'7M','m7♭5 (ø)':'m7♭5','Diminué (°)':'°','Augmenté (+)':'+','7 (dominante)':'7','6 (sixte)':'6','9 (neuvième)':'9'};
 const opts=(o,sel)=>o.map(([v,t])=>`<option value="${v}"${v==sel?' selected':''}>${t}</option>`).join('');
 const keyOpts=sel=>opts(KEYS.map(k=>[k.pc,k.name]),sel);
-const store={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+/* Données synchronisées entre appareils (compte.js) : les réglages ci-dessous, les partitions et les données de progrès. */
+const SYNCK=k=>/^(pg\.|bpm$|tun$|a4$|tmode$)/.test(k)&&!/^pg\.(timer|lat|panel)$/.test(k);
+const modif=()=>dispatchEvent(new Event('musique-modif'));
+const tomb=(c,id)=>{try{const l=JSON.parse(localStorage.getItem('sync.del')||'[]');l.push({c,id,maj:Date.now()});localStorage.setItem('sync.del',JSON.stringify(l))}catch(e){}modif()};
+const store={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{const old=localStorage.getItem(k);localStorage.setItem(k,v);if(SYNCK(k)&&old!==String(v)){localStorage.setItem('sync.pmaj',Date.now());modif()}}catch(e){}}};
 
 /* audio */
 let ac=null;
@@ -501,7 +505,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const P={db:null,list:[],filter:'Toutes',urls:[],thumbing:false};
 function idb(){return P.db||(P.db=new Promise((res,rej)=>{const r=indexedDB.open('musique',1);r.onupgradeneeded=()=>r.result.createObjectStore('partitions',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 async function tx(mode,fn){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('partitions',mode),r=fn(t.objectStore('partitions'));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)})}
-const dbAll=()=>tx('readonly',s=>s.getAll()),dbGet=id=>tx('readonly',s=>s.get(id)),dbPut=o=>tx('readwrite',s=>s.put(o)),dbDel=id=>tx('readwrite',s=>s.delete(id));
+const dbAll=()=>tx('readonly',s=>s.getAll()),dbGet=id=>tx('readonly',s=>s.get(id)),dbPut=(o,quiet)=>{if(!quiet){o.maj=Date.now();modif()}return tx('readwrite',s=>s.put(o))},dbDel=(id,quiet)=>{if(!quiet)tomb('partitions',id);return tx('readwrite',s=>s.delete(id))};
 function kindOf(f){const n=(f.name||'').toLowerCase(),t=f.type||'';if(t==='application/pdf'||n.endsWith('.pdf'))return'pdf';if(t.startsWith('image/')||/\.(jpe?g|png|gif|webp|bmp|avif)$/.test(n))return'image';if(n.endsWith('.mxl')||t==='application/vnd.recordare.musicxml')return'mxl';if(/\.(musicxml|xml)$/.test(n)||t.includes('musicxml'))return'xml';return null}
 const guessInst=n=>/sax/i.test(n)?'Saxophone':/bass|basse/i.test(n)?'Basse':/piano|clavier|keys/i.test(n)?'Piano':/guitar|guitare/i.test(n)?'Guitare':/chant|voice|voix|vocal|lead ?sheet/i.test(n)?'Chant':(P.filter!=='Toutes'?P.filter:'Autre');
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -528,7 +532,7 @@ async function genThumbs(){if(P.thumbing)return;P.thumbing=true;try{for(const r 
   try{let c;if(r.kind==='pdf'){const lib=await pdfjs(),d=await lib.getDocument(pdfOpts(new Uint8Array(await r.blob.arrayBuffer()))).promise;r.pages=d.numPages;const pg=await d.getPage(1),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:300/v0.width});c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;d.destroy()}
    else{const b=await createImageBitmap(r.blob),k=300/b.width;c=document.createElement('canvas');c.width=300;c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close()}
    r.thumb=await new Promise(res=>c.toBlob(res,'image/jpeg',.8))}catch(e){r.noThumb=true}
-  const fresh=await dbGet(r.id);if(!fresh)continue;Object.assign(fresh,{thumb:r.thumb,noThumb:r.noThumb,pages:r.pages||fresh.pages});await dbPut(fresh);
+  const fresh=await dbGet(r.id);if(!fresh)continue;Object.assign(fresh,{thumb:r.thumb,noThumb:r.noThumb,pages:r.pages||fresh.pages});await dbPut(fresh,true);
   const el=document.querySelector(`.sc[data-id="${r.id}"]`);if(el&&r.thumb){const u=URL.createObjectURL(r.thumb);P.urls.push(u);el.querySelector('.th').innerHTML=`<img alt="" src="${u}"><em>${KL[r.kind]}</em>`;if(r.pages&&!el.querySelector('small').textContent.includes(' p. ·'))el.querySelector('small').textContent=r.pages+' p. · '+el.querySelector('small').textContent}}}
  finally{P.thumbing=false}}
 $('#pFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)addFiles(f,{open:f.length===1})};
@@ -570,9 +574,10 @@ $('#instBtn').onclick=async()=>{if(!instEvt)return;instEvt.prompt();try{await in
 addEventListener('appinstalled',()=>{$('#instBtn').hidden=true;instEvt=null});
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
-window.MA={$,$$,A,tone,piano,detect,store,opts,esc,dec,LET,ACC,KEYS,keyOf,spell,SC,SCG,scOpts,CH,SH,FL,show,tabHooks,met,setBpm,metStart,metStop,click,drawBeats,osmdLib,scoresAll:dbAll,fmtDur,ST,dbGet,dbPut,pMsg,renderLib,pdfjs,pdfOpts,addFiles};
+window.MA={$,$$,A,tone,piano,detect,store,opts,esc,dec,LET,ACC,KEYS,keyOf,spell,SC,SCG,scOpts,CH,SH,FL,show,tabHooks,met,setBpm,metStart,metStop,click,drawBeats,osmdLib,scoresAll:dbAll,fmtDur,ST,dbGet,dbPut,pMsg,renderLib,pdfjs,pdfOpts,addFiles,dbDel,tomb,modif,SYNCK};
 }
 </script>
 <script src="liseuse.js"></script>
 <script src="entrainement.js"></script>
+<script src="compte.js"></script>
 </body></html>

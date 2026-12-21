@@ -1,0 +1,9 @@
+{
+  "$schema": "../omr/node_modules/wrangler/config-schema.json",
+  "name": "musique-sync",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "class_name": "Compte", "name": "COMPTES" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Compte"] }]
+}

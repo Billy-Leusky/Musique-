@@ -62,8 +62,9 @@ let dbp=null;
 const pdb=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('musique-progres',1);r.onupgradeneeded=()=>{for(const s of STORES)if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s,{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
 async function ptx(st,mode,fn){const db=await pdb();return new Promise((res,rej)=>{const t=db.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)})}
 const all=st=>ptx(st,'readonly',s=>s.getAll()).then(a=>a||[]).catch(()=>[]);
-const put=(st,o)=>ptx(st,'readwrite',s=>s.put(o));
-const del=(st,id)=>ptx(st,'readwrite',s=>s.delete(id));
+const put=(st,o,quiet)=>{if(!quiet){o.maj=Date.now();M.modif()}return ptx(st,'readwrite',s=>s.put(o))};
+const del=(st,id,quiet)=>{if(!quiet)M.tomb(st,id);return ptx(st,'readwrite',s=>s.delete(id))};
+M.progres={STORES,all,get:(st,id)=>ptx(st,'readonly',s=>s.get(id)),put,del};
 const results=async(type,i=inst)=>(await all('resultats')).filter(r=>r.type===type&&(!i||r.inst===i)).sort((a,b)=>a.date-b.date);
 async function saveResult(o){o.id=nid();o.date=Date.now();o.inst=o.inst||inst;await put('resultats',o);return o}
 
@@ -449,5 +450,6 @@ $('#bImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 $('label[for=bImp]').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#bImp').click()}};
 
 /* ---------- démarrage ---------- */
+addEventListener('musique-sync',()=>refresh());
 syncInst();fillMicro();syncQ();setPanel(panel);tick();
 })();
