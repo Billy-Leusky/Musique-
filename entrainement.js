@@ -25,6 +25,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tpi{background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:10px}.tpi .row{margin:6px 0 0}.tpi input{width:90px}
 .prg{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;max-width:460px;margin:10px auto 0}.prg i{display:block;height:100%;width:0;background:var(--acc);transition:width .1s}
 .ngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}.ngrid div{border-radius:8px;padding:6px 4px;text-align:center;font-size:12px;background:var(--soft);color:var(--mute)}.ngrid b{display:block;font-size:14px;color:var(--ink)}
+.gmt th{font-size:13px;color:var(--mute);font-weight:600;text-align:left}.gmt td{vertical-align:top;padding:8px 6px}.gmt td:first-child{border-left:5px solid transparent}
+.gmt b{font-size:16px}.gmt .nt{display:block;font-size:13px;color:var(--mute);margin-top:2px;line-height:1.35}.gmt select{min-height:38px;font-size:14px;padding:0 6px;max-width:130px}.gmt .mt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.gmt .ac{display:flex;gap:4px}.gmt .ac button{min-width:38px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+@media(max-width:600px){.gmt thead th:last-child{display:none}.gmt tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}.gmt.solo tr{grid-template-columns:1fr}.gmt td{border:0}.gmt td:last-child{grid-column:1/-1;padding-top:0}.gmt .mt select{flex:1;max-width:none}.gmt thead tr{border:0}}
+.gmbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--soft);margin:10px 0 4px}.gmbar i{display:block;height:100%}
+.gmall{display:grid;grid-template-columns:minmax(96px,150px) 1fr auto;gap:6px 10px;align-items:center;font-size:14px}.gmall button{display:contents;cursor:pointer;color:inherit;font:inherit}
+.gmall .dots{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;max-width:420px}.gmall .dots i{height:16px;border-radius:3px;background:var(--soft);min-width:8px}.gmall span{text-align:left}.gmall span.n{color:var(--mute);font-variant-numeric:tabular-nums}.gmall .on{font-weight:700}
 .kgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.kgrid button{border:0;border-radius:8px;padding:6px 2px;font:600 13px Archivo,sans-serif;background:var(--soft);color:var(--ink);cursor:pointer}.kgrid small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
 .chips .chip.ok{background:color-mix(in srgb,#1f9d55 35%,transparent)}.chips .chip.bad{background:color-mix(in srgb,#b3261e 40%,transparent)}.chips .chip.cur{outline:3px solid var(--acc)}
 .qq{min-height:90px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;font-weight:600;padding:10px;background:var(--soft);border-radius:12px;margin:10px 0}
@@ -81,9 +87,9 @@ const btnRow=(id,items)=>`<nav class="subnav" id="${id}">${items.map(([v,t],i)=>
 sec.innerHTML=`
 <div class="card">
 <h2>Entraînement et progrès</h2>
-<p class="sub">Ton journal de pratique, des exercices notés au micro et ton niveau par instrument. Tout reste enregistré sur cet appareil.</p>
+<p class="sub">Ton journal de pratique, des exercices notés au micro et ton niveau par instrument. Tout est enregistré sur cet appareil, et sur tes autres appareils si tu es connecté à ton compte (👤 en haut).</p>
 <div class="row"><label for="gInst">Instrument</label><select id="gInst">${opts(INS.map(i=>[i,i]),inst)}</select><select id="gSax" aria-label="Type de saxophone">${opts(Object.entries(SAX).map(([k,[n]])=>[k,'Sax '+n[0].toLowerCase()+n.slice(1)]),saxT)}</select></div>
-${btnRow('gNav',[['bilan','Bilan'],['journal','Journal'],['tempo','Tempo'],['micro','Exercices au micro'],['oreille','Oreille et théorie'],['prises','Enregistreur']])}
+${btnRow('gNav',[['bilan','Bilan'],['journal','Journal'],['gammes','Gammes'],['tempo','Tempo'],['micro','Exercices au micro'],['oreille','Oreille et théorie'],['prises','Enregistreur']])}
 </div>
 
 <div class="gp" id="g-bilan">
@@ -111,6 +117,15 @@ ${btnRow('gNav',[['bilan','Bilan'],['journal','Journal'],['tempo','Tempo'],['mic
 <div class="card"><h2>Régularité</h2><div class="grid" id="jStats"></div><div class="scroll" style="margin-top:12px"><div id="jCal"></div></div><p class="note">Chaque case est un jour des 17 dernières semaines (tous instruments). Plus c'est foncé, plus tu as joué. Touche une case pour voir le détail.</p><div id="jDay"></div></div>
 <div class="card"><h2>Cette semaine en <span class="gi"></span></h2><div class="wkc" id="jWeek"></div><p class="desc" id="jWeekTot"></p></div>
 <div class="card"><h2>Historique</h2><div class="slist" id="jList"></div></div>
+</div>
+
+<div class="gp" id="g-gammes" hidden>
+<div class="card"><h2>Mes gammes en <span class="gi"></span></h2><p class="sub" id="gmSub"></p>
+<div class="row"><label for="gmSc">Gamme</label><select id="gmSc"></select></div>
+<div id="gmSum"></div>
+<div class="scroll"><table class="gmt" id="gmTab"></table></div>
+<p class="note">Niveaux : <b>Découverte</b> = avec la partition, lentement · <b>En cours</b> = lente, sans erreur · <b>À l'aise</b> = par cœur, tempo moyen · <b>Maîtrisée</b> = par cœur, rapide, sur toute la tessiture. 🔊 fait entendre la gamme (son réel), 🎤 lance l'exercice au micro.</p></div>
+<div class="card"><h2>Vue d'ensemble</h2><p class="sub">Toutes les gammes, dans les 12 tonalités (cycle des quintes). Touche une ligne pour l'afficher.</p><div id="gmAll"></div></div>
 </div>
 
 <div class="gp" id="g-tempo" hidden>
@@ -167,14 +182,14 @@ ${btnRow('qCat',[['iv','Intervalles'],['ch','Accords'],['lec','Lecture de notes'
 document.body.insertAdjacentHTML('beforeend','<div class="sess" id="sess" hidden role="status"><span id="sessT"></span><button id="sessP" aria-label="Pause">⏸</button><button id="sessS">Terminer</button></div>');
 
 /* ---------- navigation ---------- */
-let panel=store.get('pg.panel','bilan');if(!['bilan','journal','tempo','micro','oreille','prises'].includes(panel))panel='bilan';
+let panel=store.get('pg.panel','bilan');if(!['bilan','journal','gammes','tempo','micro','oreille','prises'].includes(panel))panel='bilan';
 function setPanel(v,anchor){panel=v;store.set('pg.panel',v);$$('#gNav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$$('.gp').forEach(g=>g.hidden=g.id!=='g-'+v);stopAll();refresh();if(anchor)setTimeout(()=>$('#'+anchor).scrollIntoView({behavior:'smooth',block:'start'}),60)}
 function goto(v,anchor){if(document.body.dataset.tab!=='progres'){location.hash='progres';show('progres')}setPanel(v,anchor)}
 $('#gNav').onclick=e=>{const b=e.target.closest('button');if(b)setPanel(b.dataset.v)};
 function syncInst(){$('#gSax').hidden=inst!=='Saxophone';$$('.gi').forEach(e=>e.textContent=inst.toLowerCase())}
 $('#gInst').onchange=e=>{inst=e.target.value;store.set('pg.inst',inst);syncInst();stopAll();fillMicro();refresh()};
 $('#gSax').onchange=e=>{saxT=e.target.value;store.set('pg.sax',saxT);stopAll();fillMicro();refresh()};
-function refresh(){if(document.body.dataset.tab!=='progres')return;({bilan:drawBilan,journal:drawJournal,tempo:drawTempo,micro:drawMicro,oreille:drawQuizStats,prises:drawRec})[panel]()}
+function refresh(){if(document.body.dataset.tab!=='progres')return;({bilan:drawBilan,journal:drawJournal,gammes:drawGammes,tempo:drawTempo,micro:drawMicro,oreille:drawQuizStats,prises:drawRec})[panel]()}
 tabHooks.push(t=>{if(t!=='progres')stopAll();else setTimeout(refresh,0)});
 
 /* =================== JOURNAL =================== */
@@ -259,7 +274,7 @@ function fillMicro(){const [a,b]=RANGE[inst],t=trans();
  $('#juNote').innerHTML=Array.from({length:b-a+1},(_,i)=>a+i).map(m=>`<option value="${m}">${nname(m,[1,3,6,8,10].includes(m%12)&&[3,8,10].includes(m%12))}${t?` (son réel ${nname(m-t,[3,8,10].includes((m-t)%12))})`:''}</option>`).join('');
  $('#juNote').value=String(inst==='Basse'?33:inst==='Piano'?60:67);
  $('#gaKey').innerHTML=KEYS.map(k=>`<option value="${k.pc}">${k.name}${t?' (écrit)':''}</option>`).join('');$('#gaKey').value=store.get('pg.gakey','0');
- const scs=['Majeure','Mineure naturelle','Mineure harmonique','Mineure mélodique','Pentatonique majeure','Pentatonique mineure','Blues','Dorien','Mixolydien'];$('#gaSc').innerHTML=opts(scs.map(s=>[s,s]),store.get('pg.gasc','Majeure'));
+ const scs=Object.keys(SCX);$('#gaSc').innerHTML=opts(scs.map(s=>[s,s]),store.get('pg.gasc','Majeure'));
  const piano_=inst==='Piano';$('#juBody').hidden=piano_;$('#juSub').textContent=piano_?'Le piano a une justesse fixe : cet exercice concerne le saxophone et la basse. Choisis un autre instrument en haut de la page.':'Choisis une note (écrite), joue-la longuement et le plus stable possible : l\'app mesure 3 secondes de son et note ta justesse.'}
 async function drawMicro(){await Promise.all([drawJusGrid(),drawGaGrid(),drawRyChart()]);const l=+store.get('pg.lat','');$('#ryLat').textContent=l?`Latence : ${Math.round(l*1000)} ms (calibrée)`:'Latence : estimée'}
 async function drawJusGrid(){if(inst==='Piano')return;const rs=await results('justesse'),last={};rs.forEach(r=>last[r.note]=r);const [a,b]=RANGE[inst];
@@ -283,6 +298,33 @@ $('#juGo').onclick=async()=>{if(JU.run){stopAll();return}stopAll();const w=+$('#
 
 /* ---- gammes ---- */
 const SCX={...SCG['Gammes usuelles'],...SCG['Modes']};
+/* ---- mes gammes : maîtrise par tonalité, notes écrites (saxophone) et son réel ---- */
+const GM_LV=[['','—'],[1,'Découverte'],[2,'En cours'],[3,'À l\'aise'],[4,'Maîtrisée']],GM_COL=['','#b3261e','#d9822b','#c8b52a','#1f9d55'];
+const QUINTES=[0,7,2,9,4,11,6,1,8,3,10,5];
+const MINEUR=/^(Mineure|Pentatonique mineure|Blues|Dorien|Phrygien|Locrien)/;
+const MINK=[[0,0],[0,1],[1,0],[2,-1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[6,-1],[6,0]].map(([l,a])=>({l,a,pc:([0,2,4,5,7,9,11][l]+a+12)%12,name:LET[l]+ACC[a]}));
+const tonique=(pc,sc)=>(MINEUR.test(sc)?MINK:KEYS).find(k=>k.pc===((pc%12)+12)%12);
+const gmNotes=(pc,sc)=>{const k=tonique(pc,sc);return SCX[sc].map(([x,st])=>spell(k,x,st).name)};
+let gmSc=store.get('pg.gmsc','Majeure');if(!SCX[gmSc])gmSc='Majeure';
+const gmData=()=>{try{return JSON.parse(store.get('pg.gm','{}'))||{}}catch(e){return{}}};
+const gmKey=(sc,pc)=>`${inst}|${sc}|${pc}`;
+$('#gmSc').innerHTML=Object.entries(SCG).filter(([g])=>g==='Gammes usuelles'||g==='Modes').map(([g,o])=>`<optgroup label="${g}">${Object.keys(o).map(n=>`<option${n===gmSc?' selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
+$('#gmSc').onchange=e=>{gmSc=e.target.value;store.set('pg.gmsc',gmSc);drawGammes()};
+function gmBar(lv){const n=lv.length,c=[0,0,0,0,0];lv.forEach(v=>c[v||0]++);return`<div class="gmbar" aria-hidden="true">${[4,3,2,1].map(i=>c[i]?`<i style="width:${c[i]/n*100}%;background:${GM_COL[i]}"></i>`:'').join('')}</div><small class="note" style="margin:0">${c[4]} maîtrisée${c[4]>1?'s':''} · ${c[3]} à l'aise · ${c[2]} en cours · ${c[1]} en découverte · ${c[0]} pas encore travaillée${c[0]>1?'s':''} (sur ${n})</small>`}
+function drawGammes(){const t=trans(),sax=inst==='Saxophone',d=gmData(),nom=sax?'Sax '+SAX[saxT][0][0].toLowerCase()+SAX[saxT][0].slice(1):inst;
+ $('#gmSub').innerHTML=sax?`Pour chaque gamme : les notes <b>écrites</b> pour ton ${esc(nom[0].toLowerCase()+nom.slice(1))} (ce que tu lis et ce que tu doigtes) et les notes en <b>son réel</b> (ce qu'on entend, comme au piano). Choisis ton niveau de maîtrise pour chaque tonalité : la maîtrise est rangée par tonalité écrite.`:'Choisis ton niveau de maîtrise pour chaque tonalité.';
+ const rows=QUINTES.map(w=>{const c=((w-t)%12+12)%12,lv=+d[gmKey(gmSc,w)]||0,kw=tonique(w,gmSc),kc=tonique(c,gmSc);
+  return`<tr data-pc="${w}"><td style="border-left-color:${GM_COL[lv]||'transparent'}"><b>${kw.name}${sax?'':''}</b><span class="nt">${gmNotes(w,gmSc).join(' ')}</span></td>${sax?`<td><b>${kc.name}</b><span class="nt">${gmNotes(c,gmSc).join(' ')}</span></td>`:''}<td><div class="mt"><select data-pc="${w}" aria-label="Maîtrise de ${esc(kw.name)} ${esc(gmSc.toLowerCase())}">${GM_LV.map(([v,l])=>`<option value="${v}"${(+v||0)===lv?' selected':''}>${l}</option>`).join('')}</select><div class="ac"><button data-a="play" aria-label="Écouter ${esc(kw.name)} ${esc(gmSc.toLowerCase())}">🔊</button><button data-a="mic" aria-label="S'exercer au micro">🎤</button></div></div></td></tr>`}).join('');
+ $('#gmTab').classList.toggle('solo',!sax);$('#gmTab').innerHTML=`<thead><tr><th>${sax?'Écrit · '+esc(nom):'Gamme · notes'}</th>${sax?'<th>Son réel</th>':''}<th>Maîtrise</th></tr></thead><tbody>${rows}</tbody>`;
+ $('#gmSum').innerHTML=gmBar(QUINTES.map(w=>+d[gmKey(gmSc,w)]||0));
+ const all=Object.keys(SCX);let tot=0,mt=0;
+ $('#gmAll').innerHTML=`<div class="gmall">${all.map(sc=>{const lv=QUINTES.map(w=>+d[gmKey(sc,w)]||0),m=lv.filter(v=>v>=4).length,w=lv.filter(v=>v>0).length;tot+=12;mt+=m;
+  return`<button data-sc="${esc(sc)}" aria-label="${esc(sc)} : ${m} maîtrisées sur 12"><span class="${sc===gmSc?'on':''}">${esc(sc)}</span><span class="dots">${lv.map((v,i)=>`<i title="${tonique(QUINTES[i],sc).name}" style="${v?'background:'+GM_COL[v]:''}"></i>`).join('')}</span><span class="n">${m}/12</span></button>`}).join('')}</div><p class="note">${mt} gamme${mt>1?'s':''} maîtrisée${mt>1?'s':''} sur ${tot}. Couleurs : rouge = découverte, orange = en cours, jaune = à l'aise, vert = maîtrisée.</p>`}
+$('#gmTab').onchange=e=>{const sel=e.target.closest('select[data-pc]');if(!sel)return;const d=gmData(),k=gmKey(gmSc,+sel.dataset.pc);if(+sel.value)d[k]=+sel.value;else delete d[k];store.set('pg.gm',JSON.stringify(d));drawGammes()};
+$('#gmTab').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const w=+b.closest('tr').dataset.pc,t=trans();
+ if(b.dataset.a==='play'){const base=inst==='Basse'?36:inst==='Piano'?60:62,wt=base+((w-base)%12+12)%12,root=wt-t,up=SCX[gmSc].map(([x])=>root+x),seq=[...up,root+12,...up.slice().reverse()];seq.forEach((m,i)=>piano(m,i*.32))}
+ else{const o=[...$('#gaSc').options].some(x=>x.value===gmSc);if(o)$('#gaSc').value=gmSc,store.set('pg.gasc',gmSc);$('#gaKey').value=String(w);store.set('pg.gakey',String(w));goto('micro','mGam')}};
+$('#gmAll').onclick=e=>{const b=e.target.closest('button[data-sc]');if(!b)return;gmSc=b.dataset.sc;$('#gmSc').value=gmSc;store.set('pg.gmsc',gmSc);drawGammes();$('#g-gammes').scrollIntoView({behavior:'smooth',block:'start'})};
 function scaleSeq(root,sc){const k=keyOf(root),up=SCX[sc].map(([s,st])=>spell(k,s,st));const top={...up[0],semi:12};const seq=[...up,top,...up.slice().reverse()];return seq}
 $('#gaKey').onchange=e=>{store.set('pg.gakey',e.target.value);showSeq()};$('#gaSc').onchange=e=>{store.set('pg.gasc',e.target.value);showSeq();drawGaGrid()};
 function showSeq(st){const seq=scaleSeq(+$('#gaKey').value,$('#gaSc').value);$('#gaNotes').innerHTML=seq.map((n,i)=>`<span class="chip ${st?st[i]||'':''}">${n.name}</span>`).join('')}
