@@ -107,7 +107,8 @@ async function verifierJeton(req) {
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(sig), new TextEncoder().encode(h + '.' + p));
   const now = Date.now() / 1000;
   return ok && claims.iss === 'https://token.actions.githubusercontent.com' && claims.aud === AUDIENCE && claims.exp > now && claims.nbf <= now + 60
-    && claims.repository === DEPOT && String(claims.workflow_ref || '').startsWith(`${DEPOT}/.github/workflows/${WORKFLOW}@`);
+    && String(claims.repository).toLowerCase() === DEPOT.toLowerCase()
+    && String(claims.workflow_ref || '').toLowerCase().startsWith(`${DEPOT}/.github/workflows/${WORKFLOW}@`.toLowerCase());
 }
 
 /* ---- HTTP ---- */
