@@ -25,13 +25,14 @@ body[data-tab=saxophone]{--acc:#c8902a;--accInk:#1a1206;--hl:#f3cf7a;--root:#a07
 body[data-tab=basse]{--acc:#b3261e;--accInk:#fff;--hl:#ffb0a8;--root:#b3261e}
 body[data-tab=partitions]{--acc:#24527a;--accInk:#fff;--hl:#a9c9ec;--root:#24527a}
 body[data-tab=progres]{--acc:#2f6b45;--accInk:#fff;--hl:#a8dcb6;--root:#2f6b45}
+body[data-tab=theorie]{--acc:#5b3f8c;--accInk:#fff;--hl:#cdb8f0;--root:#5b3f8c}
 header{background:var(--acc);color:var(--accInk);padding:18px max(4vw,14px) 0;transition:background .3s}
 h1{font:800 clamp(26px,6vw,40px)/1.05 Archivo,system-ui,sans-serif;margin:0;flex:1;text-wrap:balance}
 .tab .sm{display:none}@media(max-width:520px){.tab .lg{display:none}.tab .sm{display:inline}}
 .hd{display:flex;align-items:center;gap:10px;max-width:1000px;margin:0 auto 14px}
 .inst{font:600 14px Archivo,system-ui,sans-serif;min-height:40px;padding:0 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
-.tabs{display:flex;gap:6px;max-width:1000px;margin:0 auto}
-.tab{flex:1;padding:0 2px;font:600 clamp(12px,3.4vw,16px) Archivo,system-ui,sans-serif;min-height:48px;border:0;border-radius:12px 12px 0 0;background:transparent;color:inherit;opacity:.8;cursor:pointer}
+.tabs{display:flex;gap:clamp(2px,1vw,6px);max-width:1000px;margin:0 auto}
+.tab{flex:1 1 auto;padding:0 2px;font:600 clamp(12px,3.1vw,16px) Archivo,system-ui,sans-serif;white-space:nowrap;min-height:48px;border:0;border-radius:12px 12px 0 0;background:transparent;color:inherit;opacity:.8;cursor:pointer}
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 .tab:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--root);outline-offset:2px}
 main{max-width:1000px;margin:0 auto;padding:16px max(4vw,12px) 60px}
@@ -144,6 +145,7 @@ input[type=search]{flex:1;min-width:180px}
 <button class="tab" role="tab" data-t="basse">Basse</button>
 <button class="tab" role="tab" data-t="partitions"><span class="lg">Partitions</span><span class="sm">Partoches</span></button>
 <button class="tab" role="tab" data-t="progres">Progrès</button>
+<button class="tab" role="tab" data-t="theorie">Théorie</button>
 </nav>
 </header>
 <main>
@@ -268,6 +270,7 @@ input[type=search]{flex:1;min-width:180px}
 </section>
 
 <section id="p-progres" hidden><div class="card"><p class="sub">Chargement…</p></div></section>
+<section id="p-theorie" hidden><div class="card"><p class="sub">Chargement…</p></div></section>
 </main>
 
 <div class="lect" id="lect" hidden role="dialog" aria-label="Lecture de la partition"></div>
@@ -309,7 +312,7 @@ const saxT=(m,hold=.8)=>tone(m,{dur:.3,hold,type:'sawtooth',vol:.12,filter:1600}
 const bassT=m=>tone(m,{dur:1.6,type:'triangle',vol:.35});
 
 /* tabs */
-const TABS=['piano','saxophone','basse','partitions','progres'],tabHooks=[],THEME={piano:['#151515','#f0f0f0'],saxophone:['#c8902a','#c8902a'],basse:['#b3261e','#b3261e'],partitions:['#24527a','#24527a'],progres:['#2f6b45','#2f6b45']};
+const TABS=['piano','saxophone','basse','partitions','progres','theorie'],tabHooks=[],THEME={piano:['#151515','#f0f0f0'],saxophone:['#c8902a','#c8902a'],basse:['#b3261e','#b3261e'],partitions:['#24527a','#24527a'],progres:['#2f6b45','#2f6b45'],theorie:['#5b3f8c','#5b3f8c']};
 function show(t){if(!TABS.includes(t))t='piano';tabHooks.forEach(f=>f(t));document.body.dataset.tab=t;$('meta[name=theme-color]').content=THEME[t][matchMedia('(prefers-color-scheme: dark)').matches?1:0];$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));TABS.forEach(x=>$('#p-'+x).hidden=x!==t);store.set('tab',t)}
 $$('.tab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.t;show(b.dataset.t)});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
@@ -579,5 +582,6 @@ window.MA={$,$$,A,tone,piano,detect,store,opts,esc,dec,LET,ACC,KEYS,keyOf,spell,
 </script>
 <script src="liseuse.js"></script>
 <script src="entrainement.js"></script>
+<script src="theorie.js"></script>
 <script src="compte.js"></script>
 </body></html>

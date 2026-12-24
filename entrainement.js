@@ -9,6 +9,11 @@ const {$,$$,A,piano,detect,store,opts,esc,dec,LET,ACC,KEYS,keyOf,spell,SCG,CH,SH
 document.head.insertAdjacentHTML('beforeend',`<style>
 .subnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .subnav button{font:600 14px Archivo,system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.subnav.strip{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -4px 0;padding:0 4px 2px;scroll-snap-type:x proximity}.subnav.strip::-webkit-scrollbar{display:none}.subnav.strip button{flex:none;scroll-snap-align:start}
+.pgh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.pgh h2{margin:0}.pgh .row{margin:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}.fold>summary::-webkit-details-marker{display:none}.fold>summary h2{margin:0}.fold>summary::after{content:'▾';font-size:20px;color:var(--mute)}.fold[open]>summary::after{content:'▴'}.fold[open]>summary{margin-bottom:8px}
+.sugc{border-left:5px solid var(--acc)}.sugc p{font-size:17px;margin:4px 0 12px}
 .subnav button[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:transparent}
 .gbar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}.gbar i{display:block;height:100%;border-radius:5px;background:var(--acc)}
 .comp{margin:12px 0}.comp .ct{display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:600;margin-bottom:4px}.comp small{display:block;color:var(--mute);font-size:13px;margin-top:3px}
@@ -70,7 +75,7 @@ async function ptx(st,mode,fn){const db=await pdb();return new Promise((res,rej)
 const all=st=>ptx(st,'readonly',s=>s.getAll()).then(a=>a||[]).catch(()=>[]);
 const put=(st,o,quiet)=>{if(!quiet){o.maj=Date.now();M.modif()}return ptx(st,'readwrite',s=>s.put(o))};
 const del=(st,id,quiet)=>{if(!quiet)M.tomb(st,id);return ptx(st,'readwrite',s=>s.delete(id))};
-M.progres={STORES,all,get:(st,id)=>ptx(st,'readonly',s=>s.get(id)),put,del};
+M.progres={STORES,all,saveResult,get:(st,id)=>ptx(st,'readonly',s=>s.get(id)),put,del};
 const results=async(type,i=inst)=>(await all('resultats')).filter(r=>r.type===type&&(!i||r.inst===i)).sort((a,b)=>a.date-b.date);
 async function saveResult(o){o.id=nid();o.date=Date.now();o.inst=o.inst||inst;await put('resultats',o);return o}
 
@@ -86,19 +91,18 @@ const sec=$('#p-progres');
 const btnRow=(id,items)=>`<nav class="subnav" id="${id}">${items.map(([v,t],i)=>`<button data-v="${v}" aria-pressed="${i===0}">${t}</button>`).join('')}</nav>`;
 sec.innerHTML=`
 <div class="card">
-<h2>Entraînement et progrès</h2>
-<p class="sub">Ton journal de pratique, des exercices notés au micro et ton niveau par instrument. Tout est enregistré sur cet appareil, et sur tes autres appareils si tu es connecté à ton compte (👤 en haut).</p>
-<div class="row"><label for="gInst">Instrument</label><select id="gInst">${opts(INS.map(i=>[i,i]),inst)}</select><select id="gSax" aria-label="Type de saxophone">${opts(Object.entries(SAX).map(([k,[n]])=>[k,'Sax '+n[0].toLowerCase()+n.slice(1)]),saxT)}</select></div>
-${btnRow('gNav',[['bilan','Bilan'],['journal','Journal'],['gammes','Gammes'],['tempo','Tempo'],['micro','Exercices au micro'],['oreille','Oreille et théorie'],['prises','Enregistreur']])}
+<div class="pgh"><h2>Progrès</h2><div class="row"><label for="gInst" class="vh">Instrument</label><select id="gInst">${opts(INS.map(i=>[i,i]),inst)}</select><select id="gSax" aria-label="Type de saxophone">${opts(Object.entries(SAX).map(([k,[n]])=>[k,'Sax '+n[0].toLowerCase()+n.slice(1)]),saxT)}</select></div></div>
+${btnRow('gNav',[['bilan','📊 Bilan'],['journal','⏱ Journal'],['gammes','🎼 Gammes'],['tempo','🚀 Tempo'],['micro','🎤 Micro'],['prises','⏺ Prises']]).replace('class="subnav"','class="subnav strip"')}
+<p class="note" style="margin:8px 0 0">Les exercices de rythme, d'harmonie, d'oreille et de lecture sont dans l'onglet <a href="#theorie" style="color:var(--acc);font-weight:600">Théorie</a>.</p>
 </div>
 
 <div class="gp" id="g-bilan">
-<div class="card"><h2>Niveau en <span class="gi"></span></h2><div id="bLevel"></div><div id="bComp"></div><p class="note">Le niveau est la moyenne des indicateurs déjà mesurés. Plus tu fais d'exercices, plus il est fiable.</p></div>
-<div class="card"><h2>Suggestion du jour</h2><p id="bSug" style="font-size:17px"></p><button class="btn pri" id="bGo">C'est parti</button></div>
+<div class="card sugc"><h2>Suggestion du jour</h2><p id="bSug"></p><button class="btn pri" id="bGo">C'est parti</button></div>
 <div class="card"><h2>Aujourd'hui</h2><div class="grid" id="bToday"></div></div>
+<div class="card"><h2>Niveau en <span class="gi"></span></h2><div id="bLevel"></div><div id="bComp"></div><p class="note">Le niveau est la moyenne des indicateurs déjà mesurés. Plus tu fais d'exercices, plus il est fiable.</p></div>
 <div class="card"><h2>Répertoire</h2><p class="sub">Les partitions de l'onglet Partitions : statut et temps de lecture.</p><div id="bRep"></div></div>
-<div class="card"><h2>Sauvegarde</h2><p class="sub">Exporte ta progression dans un fichier pour ne pas la perdre ou la passer sur un autre appareil.</p>
-<div class="row"><button class="btn" id="bExp">⬇ Exporter</button><label><input type="checkbox" id="bExpRec" style="min-height:0;width:18px;height:18px;vertical-align:-3px"> inclure les enregistrements</label><label class="btn" for="bImp" tabindex="0">⬆ Importer</label><input type="file" id="bImp" accept=".json,application/json" hidden></div><div class="msg" id="bMsg" aria-live="polite"></div></div>
+<details class="card fold"><summary><h2>Sauvegarde</h2></summary><p class="sub">Exporte ta progression dans un fichier pour ne pas la perdre ou la passer sur un autre appareil.</p>
+<div class="row"><button class="btn" id="bExp">⬇ Exporter</button><label><input type="checkbox" id="bExpRec" style="min-height:0;width:18px;height:18px;vertical-align:-3px"> inclure les enregistrements</label><label class="btn" for="bImp" tabindex="0">⬆ Importer</label><input type="file" id="bImp" accept=".json,application/json" hidden></div><div class="msg" id="bMsg" aria-live="polite"></div></details>
 </div>
 
 <div class="gp" id="g-journal" hidden>
@@ -161,18 +165,6 @@ ${btnRow('gNav',[['bilan','Bilan'],['journal','Journal'],['gammes','Gammes'],['t
 <p class="lbl">Évolution <span>(score par essai)</span></p><div id="ryChart"></div></div>
 </div>
 
-<div class="gp" id="g-oreille" hidden>
-<div class="card"><h2>Oreille et théorie</h2><p class="sub">Séries de 10 questions. Avec 9 bonnes réponses ou plus, le niveau suivant se débloque.</p>
-${btnRow('qCat',[['iv','Intervalles'],['ch','Accords'],['lec','Lecture de notes'],['tr','Transposition']])}
-<div class="row" style="margin-top:12px"><select id="qLvl" aria-label="Niveau"></select><select id="qOpt" aria-label="Option"></select><span class="chip" id="qScore"></span></div>
-<div class="qq" id="qQ">Touche « Commencer une série ».</div>
-<div class="qans" id="qAns"></div>
-<div class="tdir" id="qFb" style="text-align:center">&nbsp;</div>
-<div class="row" style="justify-content:center"><button class="btn" id="qPlay" hidden>🔊 Réécouter</button><button class="btn pri" id="qNext">Commencer une série</button></div>
-</div>
-<div class="card"><h2>Tes résultats</h2><div id="qStats"></div></div>
-</div>
-
 <div class="gp" id="g-prises" hidden>
 <div class="card"><h2>Enregistreur</h2><p class="sub">Enregistre-toi pour te réécouter. Garde des prises datées du même morceau : tu entendras tes progrès au fil des mois.</p>
 <div class="row"><input id="rTitle" placeholder="Titre (ex. Autumn Leaves, impro en Fa)" style="flex:1;min-width:200px"><button class="btn pri" id="rGo">⏺ Enregistrer</button></div>
@@ -182,14 +174,15 @@ ${btnRow('qCat',[['iv','Intervalles'],['ch','Accords'],['lec','Lecture de notes'
 document.body.insertAdjacentHTML('beforeend','<div class="sess" id="sess" hidden role="status"><span id="sessT"></span><button id="sessP" aria-label="Pause">⏸</button><button id="sessS">Terminer</button></div>');
 
 /* ---------- navigation ---------- */
-let panel=store.get('pg.panel','bilan');if(!['bilan','journal','gammes','tempo','micro','oreille','prises'].includes(panel))panel='bilan';
+let panel=store.get('pg.panel','bilan');if(!['bilan','journal','gammes','tempo','micro','prises'].includes(panel))panel='bilan';
 function setPanel(v,anchor){panel=v;store.set('pg.panel',v);$$('#gNav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$$('.gp').forEach(g=>g.hidden=g.id!=='g-'+v);stopAll();refresh();if(anchor)setTimeout(()=>$('#'+anchor).scrollIntoView({behavior:'smooth',block:'start'}),60)}
 function goto(v,anchor){if(document.body.dataset.tab!=='progres'){location.hash='progres';show('progres')}setPanel(v,anchor)}
+M.progres.goto=goto;
 $('#gNav').onclick=e=>{const b=e.target.closest('button');if(b)setPanel(b.dataset.v)};
 function syncInst(){$('#gSax').hidden=inst!=='Saxophone';$$('.gi').forEach(e=>e.textContent=inst.toLowerCase())}
 $('#gInst').onchange=e=>{inst=e.target.value;store.set('pg.inst',inst);syncInst();stopAll();fillMicro();refresh()};
 $('#gSax').onchange=e=>{saxT=e.target.value;store.set('pg.sax',saxT);stopAll();fillMicro();refresh()};
-function refresh(){if(document.body.dataset.tab!=='progres')return;({bilan:drawBilan,journal:drawJournal,gammes:drawGammes,tempo:drawTempo,micro:drawMicro,oreille:drawQuizStats,prises:drawRec})[panel]()}
+function refresh(){if(document.body.dataset.tab!=='progres')return;({bilan:drawBilan,journal:drawJournal,gammes:drawGammes,tempo:drawTempo,micro:drawMicro,prises:drawRec})[panel]()}
 tabHooks.push(t=>{if(t!=='progres')stopAll();else setTimeout(refresh,0)});
 
 /* =================== JOURNAL =================== */
@@ -378,57 +371,6 @@ $('#ryGo').onclick=async()=>{if(stopEx){stopAll();return}const c=A(),bpm=clamp(+
  $('#ryRes').hidden=false;$('#ryRes').innerHTML=`<span style="color:${col(score)}">Score ${Math.round(score)}/100</span><br><small style="font-weight:400">Tendance : ${Math.abs(m)<10?'bien centré':m>0?`en retard de ${Math.round(m)} ms`:`en avance de ${Math.round(-m)} ms`} · régularité ±${Math.round(s)} ms · ${Math.round(inT)} % des notes à moins de 30 ms${miss?` · ${miss} note${miss>1?'s':''} manquée${miss>1?'s':''}`:''}${extra?` · ${extra} note${extra>1?'s':''} en trop`:''}.</small>`;drawRyChart()};
 async function drawRyChart(){const rs=await results('rythme');$('#ryChart').innerHTML=lineChart(rs.slice(-30).map(r=>r.score),{lo:0,hi:100})}
 
-/* =================== OREILLE =================== */
-const IVN={1:'Seconde mineure',2:'Seconde majeure',3:'Tierce mineure',4:'Tierce majeure',5:'Quarte juste',6:'Triton',7:'Quinte juste',8:'Sixte mineure',9:'Sixte majeure',10:'Septième mineure',11:'Septième majeure',12:'Octave'};
-const IVL={1:[2,4,5,7,12],2:[2,3,4,5,7,9,12],3:[1,2,3,4,5,6,7,8,9,10,11,12]};
-const CHL={1:['Majeur','Mineur (m)'],2:['Majeur','Mineur (m)','Diminué (°)','Augmenté (+)','7 (dominante)'],3:['Majeur','Mineur (m)','Diminué (°)','Augmenté (+)','7 (dominante)','Maj7 (7M)','m7','m7♭5 (ø)','°7','sus4']};
-const TRI=[['sax alto',9,1],['sax ténor',2,1],['trompette en Si♭',2,1],['clarinette en Si♭',2,2],['sax baryton',9,2],['cor en Fa',7,2],['clarinette en La',3,3],['sax soprano',2,2]];
-const ACCN={0:0,7:1,5:1,2:2,10:2,9:3,3:3,4:4,8:4,11:5,1:5,6:6};
-const QOPT={iv:[['asc','Montant'],['desc','Descendant'],['harm','Harmonique (ensemble)'],['mix','Mélangé']],ch:[['plaq','Plaqué'],['arp','Arpégé']],lec:[['G','Clé de sol'],['F','Clé de fa'],['GF','Les deux clés']],tr:[['dir','Son réel → écrit'],['inv','Écrit → son réel'],['mix','Les deux']]};
-const QN={iv:'Intervalles',ch:'Accords',lec:'Lecture de notes',tr:'Transposition'};
-let qcat=store.get('pg.qcat','iv');if(!QN[qcat])qcat='iv';
-const Q={on:false,n:0,ok:0,cur:null,answered:false,osmd:null};
-const qlvl=c=>clamp(+store.get('pg.ql.'+c,1)||1,1,3);
-function syncQ(){$$('#qCat button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===qcat));const ul=+store.get('pg.qmax.'+qcat,1)||1;
- $('#qLvl').innerHTML=[1,2,3].map(l=>`<option value="${l}" ${l>ul?'disabled':''}>Niveau ${l}${l>ul?' 🔒':''}</option>`).join('');$('#qLvl').value=String(Math.min(qlvl(qcat),ul));
- const def=qcat==='lec'?(inst==='Basse'?'F':inst==='Piano'?'GF':'G'):QOPT[qcat][0][0];$('#qOpt').innerHTML=opts(QOPT[qcat],store.get('pg.qo.'+qcat,def));
- $('#qScore').textContent=Q.on?`Question ${Math.min(Q.n+1,10)}/10 · ${Q.ok} ✓`:'Série de 10 questions'}
-$('#qCat').onclick=e=>{const b=e.target.closest('button');if(!b)return;qcat=b.dataset.v;store.set('pg.qcat',qcat);qReset();syncQ()};
-$('#qLvl').onchange=e=>{store.set('pg.ql.'+qcat,e.target.value);qReset();syncQ()};
-$('#qOpt').onchange=e=>{store.set('pg.qo.'+qcat,e.target.value)};
-function qReset(){Q.on=false;Q.n=Q.ok=0;Q.cur=null;$('#qQ').textContent='Touche « Commencer une série ».';$('#qAns').innerHTML='';$('#qFb').innerHTML='&nbsp;';$('#qPlay').hidden=true;$('#qNext').textContent='Commencer une série'}
-const rnd=a=>a[Math.floor(Math.random()*a.length)],shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function noteXML(step,alter,oct,clef){return`<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name print-object="no">x</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><key print-object="no"><fifths>0</fifths></key><time print-object="no"><beats>4</beats><beat-type>4</beat-type></time><clef><sign>${clef}</sign><line>${clef==='F'?4:2}</line></clef></attributes><note><pitch><step>${step}</step>${alter?`<alter>${alter}</alter>`:''}<octave>${oct}</octave></pitch><duration>4</duration><type>whole</type>${alter?`<accidental>${alter>0?'sharp':'flat'}</accidental>`:''}</note></measure></part></score-partwise>`}
-async function qMake(){const lv=+$('#qLvl').value,o=$('#qOpt').value;let q;
- if(qcat==='iv'){const iv=rnd(IVL[lv]),r=rnd([52,53,55,57,58,60,62]),mode=o==='mix'?rnd(['asc','desc','harm']):o;q={text:`Quel intervalle ? <small style="font-weight:400">(${({asc:'montant',desc:'descendant',harm:'harmonique'})[mode]})</small>`,ans:IVN[iv],choices:IVL[lv].map(i=>IVN[i]),play(){const a=r,b=mode==='desc'?r-iv:r+iv;if(mode==='harm'){piano(a);piano(b)}else{piano(a);piano(b,.75)}}}}
- else if(qcat==='ch'){const ty=rnd(CHL[lv]),r=rnd([48,50,52,53,55,57]),notes=CH[ty].map(([s])=>r+s);q={text:'Quel accord ?',ans:ty,choices:CHL[lv],play(){notes.forEach((m,i)=>piano(m,o==='arp'?i*.32:0))}}}
- else if(qcat==='lec'){const clef=o==='GF'?rnd(['G','F']):o,rg=clef==='G'?(lv===1?[30,38]:[26,41]):(lv===1?[18,26]:[14,30]),d=rg[0]+Math.floor(Math.random()*(rg[1]-rg[0]+1)),l=d%7,oct=Math.floor(d/7),alt=lv===3&&Math.random()<.45?rnd([-1,1]):0;
-  // d : index diatonique (Do0 = 0) ; Sol : Mi4 = 30 … Fa5 = 38 ; Fa : Sol2 = 18 … La3 = 26
-  const name=LET[l]+ACC[alt],midi=12*(oct+1)+[0,2,4,5,7,9,11][l]+alt;let ch=LET.slice();if(lv===3){const s=new Set([name]);[LET[l]+ACC[-alt||1],LET[l]+ACC[alt?0:-1],LET[(l+1)%7]+ACC[alt],LET[(l+6)%7]+ACC[alt]].forEach(x=>s.size<4&&s.add(x));ch=shuffle([...s])}
-  q={osmd:noteXML('CDEFGAB'[l],alt,oct,clef),ans:name,choices:ch,clef,play(){piano(midi)},after:true}}
- else{const dir=o==='mix'?rnd(['dir','inv']):o,ins=rnd(TRI.filter(x=>x[2]<=lv)),maxAcc=lv===1?2:lv===2?4:6,k=rnd(KEYS.filter(x=>ACCN[x.pc]<=maxAcc)),res=keyOf(k.pc+(dir==='dir'?ins[1]:-ins[1])).name,s=new Set([res]);while(s.size<4)s.add(rnd(KEYS).name);
-  q={text:dir==='dir'?`Morceau en <b>${k.name}</b> (son réel) :<br>dans quelle tonalité lit le ${ins[0]} ?`:`Le ${ins[0]} lit en <b>${k.name}</b> :<br>quelle est la tonalité en son réel ?`,ans:res,choices:shuffle([...s])}}
- return q}
-async function qAsk(){if(Q.loading)return;Q.loading=true;try{await qAsk_()}finally{Q.loading=false}}
-async function qAsk_(){Q.answered=false;$('#qFb').innerHTML='&nbsp;';const q=Q.cur=await qMake();$('#qPlay').hidden=!q.play||q.after;
- if(q.osmd){const O=await osmdLib();$('#qQ').innerHTML='<div class="osmd"></div>';const div=$('#qQ .osmd');Q.osmd=new O.OpenSheetMusicDisplay(div,{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawMeasureNumbers:false,drawTimeSignatures:false});await Q.osmd.load(q.osmd);Q.osmd.zoom=1.5;Q.osmd.render()}
- else $('#qQ').innerHTML=q.text;
- $('#qAns').innerHTML=q.choices.map(c=>`<button class="btn" data-c="${esc(c)}">${esc(c)}</button>`).join('');if(q.play&&!q.after)setTimeout(()=>q.play(),150);syncQ();$('#qNext').textContent='Passer'}
-$('#qPlay').onclick=()=>Q.cur&&Q.cur.play&&Q.cur.play();
-$('#qAns').onclick=e=>{const b=e.target.closest('button');if(!b||!Q.cur||Q.answered)return;Q.answered=true;const ok=b.dataset.c===Q.cur.ans;Q.n++;if(ok)Q.ok++;
- b.classList.add(ok?'good':'wrong');if(!ok)$$('#qAns button').forEach(x=>{if(x.dataset.c===Q.cur.ans)x.classList.add('good')});
- $('#qFb').innerHTML=ok?'<span class="good-t">✓ Bravo</span>':`<span class="bad-t">✗ C'était : ${esc(Q.cur.ans)}</span>`;if(Q.cur.after&&Q.cur.play)Q.cur.play();if(Q.cur.play&&!Q.cur.after)$('#qPlay').hidden=false;
- syncQ();if(Q.n>=10){qEnd();return}$('#qNext').textContent='Question suivante';if(ok)setTimeout(()=>{if(Q.answered&&Q.on&&Q.n<10)qAsk()},900)};
-$('#qNext').onclick=()=>{if(Q.loading)return;if(!Q.on){Q.on=true;Q.n=Q.ok=0;qAsk();return}if(!Q.answered){Q.n++;syncQ();if(Q.n>=10){qEnd();return}}qAsk()};
-async function qEnd(){const lv=+$('#qLvl').value;Q.on=false;await saveResult({type:'quiz',inst:'',cat:qcat,level:lv,ok:Q.ok,total:10,score:Q.ok*10});
- let msg=`Série terminée : <b>${Q.ok}/10</b>.`;const ul=+store.get('pg.qmax.'+qcat,1)||1;
- if(Q.ok>=9&&lv===ul&&ul<3){store.set('pg.qmax.'+qcat,ul+1);store.set('pg.ql.'+qcat,ul+1);msg+=` 🎉 Niveau ${ul+1} débloqué !`}else if(Q.ok>=9&&lv<3)msg+=' Passe au niveau suivant !';else if(Q.ok<=5)msg+=' Refais une série à ce niveau.';
- $('#qQ').innerHTML=msg;$('#qAns').innerHTML='';$('#qPlay').hidden=true;$('#qNext').textContent='Nouvelle série';syncQ();drawQuizStats()}
-async function quizScores(){const rs=(await all('resultats')).filter(r=>r.type==='quiz').sort((a,b)=>a.date-b.date),out={};
- for(const c of Object.keys(QN)){const mine=rs.filter(r=>r.cat===c);if(!mine.length)continue;const ul=+store.get('pg.qmax.'+c,1)||1,top=mine.filter(r=>r.level===Math.max(...mine.map(x=>x.level))).slice(-3),acc=avg(top.map(r=>r.ok/r.total)),lvl=top[0].level;
-  out[c]={lvl,ul,acc,n:mine.length,score:clamp((lvl-1)*33.3+acc*33.4,0,100),hist:mine.slice(-20).map(r=>r.score)}}return out}
-async function drawQuizStats(){syncQ();const s=await quizScores();$('#qStats').innerHTML=Object.keys(QN).map(c=>{const x=s[c];return`<div class="comp"><div class="ct"><span>${QN[c]}</span><span>${x?`niveau ${x.lvl} · ${Math.round(x.acc*100)} %`:'pas encore fait'}</span></div><div class="gbar"><i style="width:${x?x.score:0}%;background:${x?col(x.score):'var(--acc)'}"></i></div>${x?`<small>${x.n} série${x.n>1?'s':''} · niveau max débloqué : ${x.ul}</small>`:''}</div>`}).join('')}
-
 /* =================== ENREGISTREUR =================== */
 const REC={mr:null,chunks:[],t0:0,timer:0};
 $('#rGo').onclick=async()=>{if(REC.mr&&REC.mr.state==='recording'){REC.mr.stop();return}stopAll();
@@ -456,13 +398,13 @@ async function components(i){const [j,t,r]=await Promise.all([all('journal'),all
  out.push({k:'gammes',name:'Gammes maîtrisées',score:gs.length?clamp(n90/24*100,0,100):null,detail:`${n90} gamme${n90>1?'s':''} à 90 % ou plus (objectif : 24, par exemple les 12 majeures et les 12 mineures)`,go:['micro','mGam']});
  const te=t.filter(x=>x.inst===i&&x.target&&x.recs.length);out.push({k:'tempo',name:'Tempo',score:te.length?avg(te.map(x=>Math.min(1,Math.max(...x.recs.map(q=>q.bpm))/x.target)*100)):null,detail:te.length?te.map(x=>`${x.name} ${Math.max(...x.recs.map(q=>q.bpm))}/${x.target}`).slice(0,3).join(' · '):'',go:['tempo']});
  const ry=r.filter(x=>x.type==='rythme'&&x.inst===i).slice(-10);out.push({k:'rythme',name:'Mise en place rythmique',score:ry.length?avg(ry.map(x=>x.score)):null,detail:ry.length?`écart moyen ${Math.round(avg(ry.map(x=>Math.abs(x.mean))))} ms, régularité ±${Math.round(avg(ry.map(x=>x.std)))} ms`:'',go:['micro','mRyt']});
- const qs=await quizScores(),qv=Object.values(qs);out.push({k:'oreille',name:'Oreille et théorie (tous instruments)',score:qv.length?avg(qv.map(x=>x.score)):null,detail:qv.length?Object.entries(qs).map(([c,x])=>`${QN[c]} niv. ${x.lvl}`).join(' · '):'',go:['oreille'],qs});
+ const T=M.theorie,qs=T?await T.scores():{},qv=Object.values(qs);out.push({k:'oreille',name:'Théorie musicale (tous instruments)',score:qv.length?avg(qv.map(x=>x.score)):null,detail:qv.length?`${qv.length} exercice${qv.length>1?'s':''} commencé${qv.length>1?'s':''} sur ${T.cats().length}`:'',go:['theorie'],qs});
  return {comps:out,j,t,r,best}}
 const LV=[[25,'Débutant'],[50,'Intermédiaire'],[75,'Avancé'],[101,'Expert']];
 let sugGo=null;
 async function drawBilan(){syncInst();const {comps,j,t,r,best}=await components(inst),meas=comps.filter(c=>c.score!=null),tot=meas.length?avg(meas.map(c=>c.score)):null;
  $('#bLevel').innerHTML=tot==null?'<p class="lvl"><b>À découvrir</b><span>Fais quelques exercices pour obtenir ton niveau.</span></p>':`<div class="lvl"><b style="color:var(--acc)">${LV.find(([v])=>tot<v)[1]}</b><span>${Math.round(tot)}/100 · ${meas.length} indicateur${meas.length>1?'s':''} sur ${comps.length}</span></div><div class="gbar" style="margin-top:8px;height:14px"><i style="width:${tot}%"></i></div>`;
- $('#bComp').innerHTML=comps.map(c=>`<div class="comp"><div class="ct"><span>${c.name}</span><span>${c.score==null?'<span style="color:var(--mute);font-weight:400">pas encore mesuré</span>':Math.round(c.score)+'/100'}</span></div><div class="gbar"><i style="width:${c.score||0}%;background:${c.score==null?'var(--acc)':col(c.score)}"></i></div>${c.detail?`<small>${esc(c.detail)}</small>`:''}</div>`).join('');
+ $('#bComp').innerHTML=comps.map(c=>`<div class="comp"><div class="ct"><span>${c.name}</span><span>${c.score==null?'<span style="color:var(--mute);font-weight:400">à mesurer</span>':Math.round(c.score)+'/100'}</span></div><div class="gbar"><i style="width:${c.score||0}%;background:${c.score==null?'var(--acc)':col(c.score)}"></i></div>${c.detail?`<small>${esc(c.detail)}</small>`:''}</div>`).join('');
  // suggestion du jour : indicateur jamais mesuré, sinon le plus faible (variation selon le jour)
  const un=comps.filter(c=>c.score==null),pick=un.length?un[new Date().getDate()%un.length]:comps.slice().sort((a,b)=>a.score-b.score)[0];let txt='';
  if(pick.k==='pratique')txt=`Fais une séance de ${goal(inst)} minutes avec le minuteur et note ce que tu as travaillé.`;
@@ -470,7 +412,7 @@ async function drawBilan(){syncInst();const {comps,j,t,r,best}=await components(
  else if(pick.k==='gammes'){const sc='Majeure',k=KEYS.find(k=>!(best[sc+'|'+k.pc]>=90))||KEYS[0];txt=`Joue la gamme de ${k.name} majeure au micro${inst==='Saxophone'?' (tonalité écrite)':''}, en montant et en descendant.`}
  else if(pick.k==='tempo'){const te=t.filter(x=>x.inst===inst&&x.target).map(x=>[x,x.recs.length?Math.max(...x.recs.map(q=>q.bpm)):0]).sort((a,b)=>a[1]/a[0].target-b[1]/b[0].target)[0];txt=te?`Monte le tempo de « ${te[0].name} » avec l'entraînement progressif : ${te[1]?`il te manque ${te[0].target-te[1]} BPM`:'note ton premier tempo'}.`:'Ajoute un exercice ou un morceau avec un objectif de tempo, puis note le tempo que tu tiens.'}
  else if(pick.k==='rythme')txt='Fais l\'exercice de mise en place rythmique à 80 BPM en croches, métronome coupé après le décompte.';
- else{const qs=pick.qs||{},cats=Object.keys(QN),w=cats.find(c=>!qs[c])||cats.sort((a,b)=>qs[a].score-qs[b].score)[0];txt=`Fais une série de 10 questions en ${QN[w].toLowerCase()}.`;pick.go=['oreille',null,w]}
+ else{const T=M.theorie,qs=pick.qs||{},cats=T?T.cats():[],w=cats.find(c=>!qs[c])||cats.sort((a,b)=>qs[a].score-qs[b].score)[0];txt=w?`Fais une série de 10 questions de théorie : ${T.name(w).toLowerCase()}.`:'Fais une série de questions dans l\'onglet Théorie.';pick.go=['theorie',null,w]}
  $('#bSug').textContent=txt;sugGo=pick.go;
  // aujourd'hui
  const today=dayKey(Date.now()),tm=j.filter(s=>s.inst===inst&&dayKey(s.start)===today).reduce((a,s)=>a+s.min,0),wk=j.filter(s=>s.inst===inst&&Date.now()-s.start<7*DAY).reduce((a,s)=>a+s.min,0),ex=r.filter(x=>dayKey(x.date)===today).length;
@@ -478,7 +420,7 @@ async function drawBilan(){syncInst();const {comps,j,t,r,best}=await components(
  // répertoire
  let sc=[];try{sc=(await scoresAll()).filter(x=>x.inst===inst||(!INS.includes(x.inst)))}catch(e){}
  const cnt=k=>sc.filter(x=>x.status===k).length;$('#bRep').innerHTML=sc.length?`<div class="grid">${Object.entries(ST).map(([k,l])=>`<div class="tile">${l}<b>${cnt(k)}</b></div>`).join('')}</div><div class="slist" style="margin-top:10px">${sc.filter(x=>x.time).sort((a,b)=>b.time-a.time).slice(0,5).map(x=>`<div class="si"><div><b>${esc(x.name)}</b><small>${x.status?ST[x.status]+' · ':''}⏱ ${M.fmtDur(x.time)} de lecture</small></div></div>`).join('')}</div><p class="note">Change le statut d'une partition depuis la liseuse (menu « Statut »).</p>`:'<p class="note">Aucune partition pour cet instrument. Importe-les dans l\'onglet Partitions.</p>'}
-$('#bGo').onclick=()=>{if(!sugGo)return;const [p,a,cat]=sugGo;if(cat){qcat=cat;store.set('pg.qcat',cat)}goto(p,a);if(p==='journal'&&!TM)setTimeout(()=>$('#jStart').focus(),100)};
+$('#bGo').onclick=()=>{if(!sugGo)return;const [p,a,cat]=sugGo;if(p==='theorie'){M.theorie&&M.theorie.open(cat);return}goto(p,a);if(p==='journal'&&!TM)setTimeout(()=>$('#jStart').focus(),100)};
 /* export / import */
 $('#bExp').onclick=async()=>{const data={format:'musique-progres',version:1,date:new Date().toISOString(),reglages:{},donnees:{}};
  try{for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);if(key.startsWith('pg.')&&key!=='pg.timer')data.reglages[key]=localStorage.getItem(key)}}catch(e){}
@@ -493,5 +435,5 @@ $('label[for=bImp]').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDef
 
 /* ---------- démarrage ---------- */
 addEventListener('musique-sync',()=>refresh());
-syncInst();fillMicro();syncQ();setPanel(panel);tick();
+syncInst();fillMicro();setPanel(panel);tick();
 })();

@@ -1,6 +1,6 @@
 /* Service worker : fonctionnement hors connexion + réception des partitions partagées */
-const VERSION = 'musique-v7';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './entrainement.js', './liseuse.js', './compte.js'];
+const VERSION = 'musique-v8';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './entrainement.js', './liseuse.js', './compte.js', './theorie.js'];
 const LIBS = ['./vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './vendor/osmd/opensheetmusicdisplay.min.js'];
 
 self.addEventListener('install', e => {
