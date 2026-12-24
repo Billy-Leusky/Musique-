@@ -185,7 +185,7 @@ async function scores(){const rs=(await P.all('resultats')).filter(r=>r.type==='
 /* ---------- interface ---------- */
 const sec=$('#p-theorie');
 let dom=store.get('pg.tdom','rythme');if(!DOM.some(d=>d[0]===dom))dom='rythme';
-sec.innerHTML=`<div class="card" id="tHead"><h2>Théorie musicale</h2><p class="sub">Des séries de 10 questions. Avec 9 bonnes réponses, le niveau suivant se débloque. Tes résultats comptent dans le bilan de l'onglet Progrès.</p>
+sec.innerHTML=`<div class="card" id="tHead"><h2>Théorie musicale</h2><p class="sub">Des séries de 10 questions. Avec 9 bonnes réponses, le niveau suivant se débloque. Tes résultats apparaissent dans le tableau de bord (onglet Progrès).</p>
 <nav class="subnav strip" id="tDom">${DOM.map(([v,t])=>`<button data-v="${v}" aria-pressed="${v===dom}">${t}</button>`).join('')}</nav></div>
 <div class="tgrid" id="tList"></div>
 <div class="card" id="tQuiz" hidden>
@@ -201,8 +201,8 @@ sec.innerHTML=`<div class="card" id="tHead"><h2>Théorie musicale</h2><p class="
 const Q={on:false,n:0,ok:0,cur:null,answered:false,res:[],cat:null,tok:0};
 async function drawList(){$$('#tDom button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===dom));const s=await scores();
  let h=CATS.filter(c=>EX[c].d===dom).map(c=>{const x=s[c],e=EX[c];return`<button class="ttile" data-c="${c}"><b>${e.n}</b><small>${e.desc}</small><span class="tl"><span>${x?`Niveau ${x.lvl}`:'Pas encore fait'}</span><em>${x?Math.round(x.acc*100)+' %':''}</em></span><div class="gbar"><i style="width:${x?x.score:0}%;background:${x?col(x.score):'var(--acc)'}"></i></div></button>`}).join('');
- if(dom==='rythme')h+=`<button class="ttile lien" data-go="micro"><b>🎤 Mise en place au micro</b><small>Joue ou tape sur chaque temps : l'app mesure ton avance ou ton retard. Exercice noté par instrument, dans l'onglet Progrès.</small><span class="tl"><span>Ouvrir dans Progrès →</span></span></button>`;
- if(dom==='lecture')h+=`<button class="ttile lien" data-go="gammes"><b>🎼 Mes gammes</b><small>Les gammes de ton instrument, en notes écrites et en sons réels, avec ton niveau de maîtrise. Dans l'onglet Progrès.</small><span class="tl"><span>Ouvrir dans Progrès →</span></span></button>`;
+ if(dom==='rythme')h+=`<button class="ttile lien" data-go="micro"><b>🎤 Mise en place au micro</b><small>Joue ou tape sur chaque temps : l'app mesure ton avance ou ton retard. Exercice noté par instrument, dans la page de ton instrument.</small><span class="tl"><span>Ouvrir →</span></span></button>`;
+ if(dom==='lecture')h+=`<button class="ttile lien" data-go="gammes"><b>🎼 Mes gammes</b><small>Les gammes de ton instrument, en notes écrites et en sons réels, avec ton niveau de maîtrise. Dans la page de ton instrument.</small><span class="tl"><span>Ouvrir →</span></span></button>`;
  $('#tList').innerHTML=h}
 $('#tDom').onclick=e=>{const b=e.target.closest('button');if(!b)return;dom=b.dataset.v;store.set('pg.tdom',dom);fermer();drawList()};
 $('#tList').onclick=e=>{const b=e.target.closest('.ttile');if(!b)return;if(b.dataset.go){P.goto&&P.goto(b.dataset.go,b.dataset.go==='micro'?'mRyt':null);return}ouvrir(b.dataset.c)};
@@ -241,5 +241,5 @@ tabHooks.push(t=>{if(t==='theorie'){if($('#tQuiz').hidden)drawList();else syncQ(
 if(document.body.dataset.tab==='theorie')drawList();
 addEventListener('musique-sync',()=>{if(document.body.dataset.tab==='theorie'&&$('#tQuiz').hidden)drawList()});
 
-M.theorie={scores,cats:()=>CATS.slice(),name:c=>EX[c]?EX[c].n:c,open(c){location.hash='theorie';show('theorie');if(c&&EX[c]){dom=EX[c].d;store.set('pg.tdom',dom);drawList();ouvrir(c)}}};
+M.theorie={scores,cats:()=>CATS.slice(),domains:()=>DOM.map(([d,n])=>[d,n,CATS.filter(c=>EX[c].d===d)]),name:c=>EX[c]?EX[c].n:c,open(c){location.hash='theorie';show('theorie');if(c&&EX[c]){dom=EX[c].d;store.set('pg.tdom',dom);drawList();ouvrir(c)}}};
 })();
