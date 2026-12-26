@@ -36,6 +36,7 @@ section.mode-entr>:not(.modes):not(#trainBox){display:none!important}section:not
 .tpi{background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:10px}.tpi .row{margin:6px 0 0}.tpi input{width:90px}
 .prg{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;max-width:460px;margin:10px auto 0}.prg i{display:block;height:100%;width:0;background:var(--acc);transition:width .1s}
 .ngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}.ngrid div{border-radius:8px;padding:6px 4px;text-align:center;font-size:12px;background:var(--soft);color:var(--mute)}.ngrid b{display:block;font-size:14px;color:var(--ink)}
+.fgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px;padding:4px 0}.fgs figure{margin:0}.fgs figcaption{font-weight:700;font-size:14px}.fgs small{font-weight:400;color:var(--mute);margin-left:1px}.fgs .fsvg{max-width:260px}.gmt tr.fgr td{border-left:0!important}.gmt tr.fgr[hidden]{display:none!important}
 .gmt th{font-size:13px;color:var(--mute);font-weight:600;text-align:left}.gmt td{vertical-align:top;padding:8px 6px}.gmt td:first-child{border-left:5px solid transparent}
 .gmt b{font-size:16px}.gmt .nt{display:block;font-size:13px;color:var(--mute);margin-top:2px;line-height:1.35}.gmt select{min-height:38px;font-size:14px;padding:0 6px;max-width:130px}.gmt .mt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.gmt .ac{display:flex;gap:4px}.gmt .ac button{min-width:38px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 @media(max-width:600px){.gmt thead th:last-child{display:none}.gmt tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}.gmt.solo tr{grid-template-columns:1fr}.gmt td{border:0}.gmt td:last-child{grid-column:1/-1;padding-top:0}.gmt .mt select{flex:1;max-width:none}.gmt thead tr{border:0}}
@@ -58,9 +59,9 @@ section.mode-entr>:not(.modes):not(#trainBox){display:none!important}section:not
 </style>`);
 
 /* ---------- données ---------- */
-const INS=['Piano','Saxophone','Basse'];
+const INS=['Piano','Saxophone','Flûte','Basse'];
 const SAX={alto:['Alto (Mi♭)',9],tenor:['Ténor (Si♭)',14],soprano:['Soprano (Si♭)',2],baryton:['Baryton (Mi♭)',21]};
-const RANGE={Saxophone:[58,89],Basse:[28,60],Piano:[48,84]};
+const RANGE={Saxophone:[58,89],Flûte:[60,93],Basse:[28,60],Piano:[48,84]};
 let inst=store.get('pg.inst','Saxophone');if(!INS.includes(inst))inst='Saxophone';
 let saxT=store.get('pg.sax','alto');if(!SAX[saxT])saxT='alto';
 const trans=()=>inst==='Saxophone'?SAX[saxT][1]:0; // note écrite = son réel + trans
@@ -96,7 +97,7 @@ function lineChart(vals,{h=90,target=null,unit='',lo=null,hi=null}={}){
 const sec=$('#p-progres');
 const btnRow=(id,items)=>`<nav class="subnav" id="${id}">${items.map(([v,t],i)=>`<button data-v="${v}" aria-pressed="${i===0}">${t}</button>`).join('')}</nav>`;
 sec.innerHTML=`
-<div class="card"><h2>Tableau de bord</h2><p class="sub">Tes progrès sur chaque instrument et en théorie. Les exercices sont dans les onglets Piano, Sax, Basse (bouton « 🎯 Entraînement ») et Théorie.</p></div>
+<div class="card"><h2>Tableau de bord</h2><p class="sub">Tes progrès sur chaque instrument et en théorie. Les exercices sont dans les onglets Piano, Sax, Flûte, Basse (bouton « 🎯 Entraînement ») et Théorie.</p></div>
 <div class="card sugc"><h2>Suggestion du jour</h2><p id="bSug"></p><button class="btn pri" id="bGo">C'est parti</button></div>
 <div class="card"><h2>Aujourd'hui</h2><div class="grid" id="bToday"></div></div>
 <div class="dgrid" id="bInst"></div>
@@ -179,7 +180,7 @@ sec.after(box);box.hidden=true;
 document.body.insertAdjacentHTML('beforeend','<div class="sess" id="sess" hidden role="status"><span id="sessT"></span><button id="sessP" aria-label="Pause">⏸</button><button id="sessS">Terminer</button></div>');
 
 /* ---------- navigation ---------- */
-const I2T={Piano:'piano',Saxophone:'saxophone',Basse:'basse'},T2I={piano:'Piano',saxophone:'Saxophone',basse:'Basse'};
+const I2T={Piano:'piano',Saxophone:'saxophone','Flûte':'flute',Basse:'basse'},T2I={piano:'Piano',saxophone:'Saxophone',flute:'Flûte',basse:'Basse'};
 let panel=store.get('pg.panel','journal');if(!['journal','gammes','tempo','micro','prises'].includes(panel))panel='journal';
 const modeOf=t=>store.get('mode.'+t,'outils')==='entr'?'entr':'outils';
 /* bouton Outils / Entraînement en haut de chaque page d'instrument */
@@ -279,7 +280,7 @@ function stopAll(){if(stopEx){const f=stopEx;stopEx=null;f()}if(PR.on)prStop();i
 const JU={run:false};
 function fillMicro(){const [a,b]=RANGE[inst],t=trans();
  $('#juNote').innerHTML=Array.from({length:b-a+1},(_,i)=>a+i).map(m=>`<option value="${m}">${nname(m,[1,3,6,8,10].includes(m%12)&&[3,8,10].includes(m%12))}${t?` (son réel ${nname(m-t,[3,8,10].includes((m-t)%12))})`:''}</option>`).join('');
- $('#juNote').value=String(inst==='Basse'?33:inst==='Piano'?60:67);
+ $('#juNote').value=String(inst==='Basse'?33:inst==='Piano'?60:inst==='Flûte'?69:67);
  $('#gaKey').innerHTML=KEYS.map(k=>`<option value="${k.pc}">${k.name}${t?' (écrit)':''}</option>`).join('');$('#gaKey').value=store.get('pg.gakey','0');
  const scs=Object.keys(SCX);$('#gaSc').innerHTML=opts(scs.map(s=>[s,s]),store.get('pg.gasc','Majeure'));
  const piano_=inst==='Piano';$('#juBody').hidden=piano_;$('#juSub').textContent=piano_?'Le piano a une justesse fixe : cet exercice concerne le saxophone et la basse. Choisis un autre instrument en haut de la page.':'Choisis une note (écrite), joue-la longuement et le plus stable possible : l\'app mesure 3 secondes de son et note ta justesse.'}
@@ -318,18 +319,22 @@ const gmKey=(sc,pc)=>`${inst}|${sc}|${pc}`;
 $('#gmSc').innerHTML=Object.entries(SCG).filter(([g])=>g==='Gammes usuelles'||g==='Modes').map(([g,o])=>`<optgroup label="${g}">${Object.keys(o).map(n=>`<option${n===gmSc?' selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
 $('#gmSc').onchange=e=>{gmSc=e.target.value;store.set('pg.gmsc',gmSc);drawGammes()};
 function gmBar(lv){const n=lv.length,c=[0,0,0,0,0];lv.forEach(v=>c[v||0]++);return`<div class="gmbar" aria-hidden="true">${[4,3,2,1].map(i=>c[i]?`<i style="width:${c[i]/n*100}%;background:${GM_COL[i]}"></i>`:'').join('')}</div><small class="note" style="margin:0">${c[4]} maîtrisée${c[4]>1?'s':''} · ${c[3]} à l'aise · ${c[2]} en cours · ${c[1]} en découverte · ${c[0]} pas encore travaillée${c[0]>1?'s':''} (sur ${n})</small>`}
-function drawGammes(){const t=trans(),sax=inst==='Saxophone',d=gmData(),nom=sax?'Sax '+SAX[saxT][0][0].toLowerCase()+SAX[saxT][0].slice(1):inst;
+/* flûte : doigtés des notes d'une gamme (montante, sur une octave, à partir du Do grave) */
+function flDoigtes(w,sc){const root=60+((w-60)%12+12)%12,names=gmNotes(w,sc),iv=SCX[sc].map(([x])=>x);
+ const ns=[...iv.map((x,i)=>[root+x,names[i]]),[root+12,names[0]]];
+ return`<div class="fgs">${ns.map(([m,n])=>`<figure><figcaption>${n}<small>${Math.floor(m/12)-1}</small></figcaption>${M.flSvg(M.flFing(m),'Doigté '+n)}</figure>`).join('')}</div>`}
+function drawGammes(){const t=trans(),sax=inst==='Saxophone',fl=inst==='Flûte'&&M.flFing,d=gmData(),nom=sax?'Sax '+SAX[saxT][0][0].toLowerCase()+SAX[saxT][0].slice(1):inst;
  $('#gmSub').innerHTML=sax?`Pour chaque gamme : les notes <b>écrites</b> pour ton ${esc(nom[0].toLowerCase()+nom.slice(1))} (ce que tu lis et ce que tu doigtes) et les notes en <b>son réel</b> (ce qu'on entend, comme au piano). Choisis ton niveau de maîtrise pour chaque tonalité : la maîtrise est rangée par tonalité écrite.`:'Choisis ton niveau de maîtrise pour chaque tonalité.';
  const rows=QUINTES.map(w=>{const c=((w-t)%12+12)%12,lv=+d[gmKey(gmSc,w)]||0,kw=tonique(w,gmSc),kc=tonique(c,gmSc);
-  return`<tr data-pc="${w}"><td style="border-left-color:${GM_COL[lv]||'transparent'}"><b>${kw.name}${sax?'':''}</b><span class="nt">${gmNotes(w,gmSc).join(' ')}</span></td>${sax?`<td><b>${kc.name}</b><span class="nt">${gmNotes(c,gmSc).join(' ')}</span></td>`:''}<td><div class="mt"><select data-pc="${w}" aria-label="Maîtrise de ${esc(kw.name)} ${esc(gmSc.toLowerCase())}">${GM_LV.map(([v,l])=>`<option value="${v}"${(+v||0)===lv?' selected':''}>${l}</option>`).join('')}</select><div class="ac"><button data-a="play" aria-label="Écouter ${esc(kw.name)} ${esc(gmSc.toLowerCase())}">🔊</button><button data-a="mic" aria-label="S'exercer au micro">🎤</button></div></div></td></tr>`}).join('');
- $('#gmTab').classList.toggle('solo',!sax);$('#gmTab').innerHTML=`<thead><tr><th>${sax?'Écrit · '+esc(nom):'Gamme · notes'}</th>${sax?'<th>Son réel</th>':''}<th>Maîtrise</th></tr></thead><tbody>${rows}</tbody>`;
+  return`<tr data-pc="${w}"><td style="border-left-color:${GM_COL[lv]||'transparent'}"><b>${kw.name}${sax?'':''}</b><span class="nt">${gmNotes(w,gmSc).join(' ')}</span></td>${sax?`<td><b>${kc.name}</b><span class="nt">${gmNotes(c,gmSc).join(' ')}</span></td>`:''}<td><div class="mt"><select data-pc="${w}" aria-label="Maîtrise de ${esc(kw.name)} ${esc(gmSc.toLowerCase())}">${GM_LV.map(([v,l])=>`<option value="${v}"${(+v||0)===lv?' selected':''}>${l}</option>`).join('')}</select><div class="ac"><button data-a="play" aria-label="Écouter ${esc(kw.name)} ${esc(gmSc.toLowerCase())}">🔊</button><button data-a="mic" aria-label="S'exercer au micro">🎤</button>${fl?`<button data-a="fg" aria-expanded="false" aria-label="Doigtés de ${esc(kw.name)} ${esc(gmSc.toLowerCase())}">👆</button>`:''}</div></div></td></tr>${fl?`<tr class="fgr" hidden><td colspan="2">${flDoigtes(w,gmSc)}</td></tr>`:''}`}).join('');
+ $('#gmTab').classList.toggle('solo',!sax);if(fl)$('#gmSub').innerHTML='La flûte en Ut ne transpose pas : les notes écrites sont les notes entendues. Touche 👆 pour voir le doigté de chaque note de la gamme, et choisis ton niveau de maîtrise pour chaque tonalité.';$('#gmTab').innerHTML=`<thead><tr><th>${sax?'Écrit · '+esc(nom):'Gamme · notes'}</th>${sax?'<th>Son réel</th>':''}<th>Maîtrise</th></tr></thead><tbody>${rows}</tbody>`;
  $('#gmSum').innerHTML=gmBar(QUINTES.map(w=>+d[gmKey(gmSc,w)]||0));
  const all=Object.keys(SCX);let tot=0,mt=0;
  $('#gmAll').innerHTML=`<div class="gmall">${all.map(sc=>{const lv=QUINTES.map(w=>+d[gmKey(sc,w)]||0),m=lv.filter(v=>v>=4).length,w=lv.filter(v=>v>0).length;tot+=12;mt+=m;
   return`<button data-sc="${esc(sc)}" aria-label="${esc(sc)} : ${m} maîtrisées sur 12"><span class="${sc===gmSc?'on':''}">${esc(sc)}</span><span class="dots">${lv.map((v,i)=>`<i title="${tonique(QUINTES[i],sc).name}" style="${v?'background:'+GM_COL[v]:''}"></i>`).join('')}</span><span class="n">${m}/12</span></button>`}).join('')}</div><p class="note">${mt} gamme${mt>1?'s':''} maîtrisée${mt>1?'s':''} sur ${tot}. Couleurs : rouge = découverte, orange = en cours, jaune = à l'aise, vert = maîtrisée.</p>`}
 $('#gmTab').onchange=e=>{const sel=e.target.closest('select[data-pc]');if(!sel)return;const d=gmData(),k=gmKey(gmSc,+sel.dataset.pc);if(+sel.value)d[k]=+sel.value;else delete d[k];store.set('pg.gm',JSON.stringify(d));drawGammes()};
-$('#gmTab').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const w=+b.closest('tr').dataset.pc,t=trans();
- if(b.dataset.a==='play'){const base=inst==='Basse'?36:inst==='Piano'?60:62,wt=base+((w-base)%12+12)%12,root=wt-t,up=SCX[gmSc].map(([x])=>root+x),seq=[...up,root+12,...up.slice().reverse()];seq.forEach((m,i)=>piano(m,i*.32))}
+$('#gmTab').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='fg'){const r=b.closest('tr').nextElementSibling,o=r.hidden;r.hidden=!o;b.setAttribute('aria-expanded',o);return}const w=+b.closest('tr').dataset.pc,t=trans();
+ if(b.dataset.a==='play'){const base=inst==='Basse'?36:inst==='Piano'||inst==='Flûte'?60:62,wt=base+((w-base)%12+12)%12,root=wt-t,up=SCX[gmSc].map(([x])=>root+x),seq=[...up,root+12,...up.slice().reverse()];seq.forEach((m,i)=>piano(m,i*.32))}
  else{const o=[...$('#gaSc').options].some(x=>x.value===gmSc);if(o)$('#gaSc').value=gmSc,store.set('pg.gasc',gmSc);$('#gaKey').value=String(w);store.set('pg.gakey',String(w));goto('micro','mGam')}};
 $('#gmAll').onclick=e=>{const b=e.target.closest('button[data-sc]');if(!b)return;gmSc=b.dataset.sc;$('#gmSc').value=gmSc;store.set('pg.gmsc',gmSc);drawGammes();$('#g-gammes').scrollIntoView({behavior:'smooth',block:'start'})};
 function scaleSeq(root,sc){const k=keyOf(root),up=SCX[sc].map(([s,st])=>spell(k,s,st));const top={...up[0],semi:12};const seq=[...up,top,...up.slice().reverse()];return seq}
@@ -419,7 +424,7 @@ let sugGo=null;
 async function drawDash(){const per=await Promise.all(INS.map(i=>components(i))),{j,t,r}=per[0];
  // une carte par instrument
  const cards=INS.map((i,n)=>{const {comps}=per[n],cs=comps.filter(c=>c.k!=='oreille'),meas=cs.filter(c=>c.score!=null),tot=meas.length?avg(meas.map(c=>c.score)):null,m14=j.filter(s=>s.inst===i&&Date.now()-s.start<14*DAY).reduce((a,s)=>a+s.min,0);
-  return`<div class="card dcard"><div class="dh"><h2>${{Piano:'🎹',Saxophone:'🎷',Basse:'🎸'}[i]} ${i}</h2><b style="color:${tot==null?'var(--mute)':col(tot)}">${tot==null?'à découvrir':LV.find(([v])=>tot<v)[1]+' · '+Math.round(tot)}</b></div>
+  return`<div class="card dcard"><div class="dh"><h2>${{Piano:'🎹',Saxophone:'🎷','Flûte':'🪈',Basse:'🎸'}[i]} ${i}</h2><b style="color:${tot==null?'var(--mute)':col(tot)}">${tot==null?'à découvrir':LV.find(([v])=>tot<v)[1]+' · '+Math.round(tot)}</b></div>
   <div class="gbar" style="height:12px"><i style="width:${tot||0}%;background:${tot==null?'var(--acc)':col(tot)}"></i></div><p class="note" style="margin:6px 0 4px">${fmtMin(m14)} de pratique sur 14 jours</p>
   <div class="mini">${cs.map(c=>`<div title="${esc(c.detail||'')}"><span>${c.name.replace(' (14 derniers jours)','')}</span><span class="gbar"><i style="width:${c.score||0}%;background:${c.score==null?'transparent':col(c.score)}"></i></span><em>${c.score==null?'–':Math.round(c.score)}</em></div>`).join('')}</div>
   <button class="btn" data-go="${i}">🎯 S'entraîner</button></div>`});

@@ -348,9 +348,9 @@ $('#lShB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* ---- conversion PDF / image → MusicXML (relais Cloudflare + GitHub Actions + Audiveris) ---- */
 const RELAIS='https://musique-omr.billy-leusky.workers.dev';
 const OMR_INS=[['','Automatique (sons réels)'],['piano','Piano'],['sax-alto','Saxophone alto (Mi♭)'],['sax-tenor','Saxophone ténor (Si♭)'],['sax-soprano','Saxophone soprano (Si♭)'],['sax-baryton','Saxophone baryton (Mi♭)'],['clarinette','Clarinette (Si♭)'],['trompette','Trompette (Si♭)'],['cor','Cor (Fa)'],['flute','Flûte'],['violon','Violon'],['guitare','Guitare'],['basse','Basse'],['chant','Chant']];
-const OMR_LIB={piano:'Piano','sax-alto':'Saxophone','sax-tenor':'Saxophone','sax-soprano':'Saxophone','sax-baryton':'Saxophone',guitare:'Guitare',basse:'Basse',chant:'Chant'};
+const OMR_LIB={flute:'Flûte',piano:'Piano','sax-alto':'Saxophone','sax-tenor':'Saxophone','sax-soprano':'Saxophone','sax-baryton':'Saxophone',guitare:'Guitare',basse:'Basse',chant:'Chant'};
 function omrIns(r){const v=r&&r.omrIns!=null?r.omrIns:store.get('omr.ins',null);if(v!=null&&OMR_INS.some(x=>x[0]===v))return v;
- return ({Piano:'piano',Saxophone:'sax-alto',Basse:'basse',Guitare:'guitare',Chant:'chant'})[r&&r.inst]||''}
+ return ({Piano:'piano',Saxophone:'sax-alto','Flûte':'flute',Basse:'basse',Guitare:'guitare',Chant:'chant'})[r&&r.inst]||''}
 const OMR={busy:false,msg:''};
 const omrSay=m=>{OMR.msg=m;const e=$('#lOmrS');if(e)e.textContent=m};
 async function omrFile(r){const t=r.blob.type;
@@ -444,7 +444,7 @@ function tick(c,out,T,acc){const o=c.createOscillator(),g=c.createGain();o.frequ
 const PL={items:null,on:false,idx:0,start:0,nextT:0,endT:0,timer:0,raf:0,bus:null,pgs:[],vq:[],si:-1,cur:-1,m:-1,loop:false,oa:0,ob:0,lstart:0,lastOi:-1,user:0,shown:false,cfg:null,names:[],rate:1,SM:null};
 function guessIns(name,avg){const n=(name||'').toLowerCase();
  return /sax/.test(n)?'sax':/piano|clav|keys|keyboard|rhodes/.test(n)?'piano':/guit/.test(n)?'guitare':/bass|basse|contreb/.test(n)?'basse':/fl[uû]t|piccolo|recorder/.test(n)?'flute':/viol|cello|string|cordes|contrebasse/.test(n)?'violon':/tromp|trump|cornet|bugle|trombon/.test(n)?'trompette':/clar/.test(n)?'clarinette':/orgu|organ/.test(n)?'orgue':/vib|marimba|xylo/.test(n)?'vibra':/voice|voix|chant|vocal|soprano|alto|tenor|ténor/.test(n)?'flute':
-  avg&&avg<130?'basse':({Saxophone:'sax',Piano:'piano',Basse:'basse',Guitare:'guitare',Chant:'flute'})[S.cur.inst]||'piano'}
+  avg&&avg<130?'basse':({Saxophone:'sax',Piano:'piano','Flûte':'flute',Basse:'basse',Guitare:'guitare',Chant:'flute'})[S.cur.inst]||'piano'}
 function unroll(SM){const N=SM.length,ES=3,ST0=0,BJ=2,has=(a,t)=>(a||[]).some(x=>x.type===t),fEnd=m=>(SM[m].FirstRepetitionInstructions||[]).find(x=>x.type===ES),closeOf=j=>{while(j<N-1&&!has(SM[j].LastRepetitionInstructions,ES))j++;return j},idxs=e=>e&&e.endingIndices&&e.endingIndices.length?e.endingIndices:[1];
  const ord=[],jumped=new Map();let i=0,start=0,pass=1,arrived=false;
  while(i<N&&ord.length<20000){const F=SM[i].FirstRepetitionInstructions,Lr=SM[i].LastRepetitionInstructions;

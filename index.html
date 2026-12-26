@@ -22,6 +22,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 body[data-tab=saxophone]{--acc:#c8902a;--accInk:#1a1206;--hl:#f3cf7a;--root:#a0701a}
+body[data-tab=flute]{--acc:#1d7372;--accInk:#fff;--hl:#9fd8d6;--root:#1d7372}
 body[data-tab=basse]{--acc:#b3261e;--accInk:#fff;--hl:#ffb0a8;--root:#b3261e}
 body[data-tab=partitions]{--acc:#24527a;--accInk:#fff;--hl:#a9c9ec;--root:#24527a}
 body[data-tab=progres]{--acc:#2f6b45;--accInk:#fff;--hl:#a8dcb6;--root:#2f6b45}
@@ -68,6 +69,7 @@ thead th{font-size:13px;color:var(--mute);font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .tile{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}
 .tile b{display:block;font-size:18px}
+#flute td{vertical-align:middle;white-space:normal}#flute td:first-child{width:28%}#flute .big{font-size:18px;font-weight:600}#flute .reg td{background:var(--soft);font-weight:600;font-size:14px}#flute tbody tr.n{cursor:pointer}#flute tbody tr.n:hover td{background:var(--soft)}.fsvg{display:block;width:100%;max-width:300px;height:auto;color:var(--ink)}
 #sax td{vertical-align:middle}#sax svg{width:140px;height:240px;display:block;color:var(--ink)}
 .lbl{font-size:14px;font-weight:600;margin:14px 0 6px}.lbl span{font-weight:400;color:var(--mute)}
 .pal{display:flex;flex-wrap:wrap;gap:6px}.pal .btn{padding:0 12px;font-weight:600;line-height:1.1}.pal .btn small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
@@ -142,6 +144,7 @@ input[type=search]{flex:1;min-width:180px}
 <nav class="tabs" role="tablist">
 <button class="tab" role="tab" data-t="piano">Piano</button>
 <button class="tab" role="tab" data-t="saxophone"><span class="lg">Saxophone</span><span class="sm">Sax</span></button>
+<button class="tab" role="tab" data-t="flute">Flûte</button>
 <button class="tab" role="tab" data-t="basse">Basse</button>
 <button class="tab" role="tab" data-t="partitions"><span class="lg">Partitions</span><span class="sm">Partoches</span></button>
 <button class="tab" role="tab" data-t="progres">Progrès</button>
@@ -208,6 +211,20 @@ input[type=search]{flex:1;min-width:180px}
 </div>
 </section>
 
+<section id="p-flute" hidden>
+<div class="card">
+<h2>Doigtés de la flûte traversière</h2>
+<p class="sub">La flûte en Ut ne transpose pas : la note écrite est la note entendue. Touche une ligne pour l'entendre.</p>
+<div class="legend"><span><i class="dot f"></i>clé bouchée</span><span><i class="dot"></i>clé ouverte</span></div>
+<div class="scroll"><table id="flute"></table></div>
+<p class="note">Lecture du schéma, de gauche à droite comme sur l'instrument : le pouce gauche (P, ou ♭ pour la clé de Si♭ du pouce), main gauche 1-2-3 et la clé de Sol♯ (petit doigt gauche), puis main droite 1-2-3, la clé de Mi♭ (petit doigt droit, appuyée presque tout le temps) et les clés de patte Do♯ et Do. Doigtés de base pour une flûte à Sol♯ fermé et patte d'Ut, du Do grave au La suraigu ; au-dessus (Si♭, Si, Do suraigus), les doigtés utilisent les clés de trille.</p>
+</div>
+<div class="card">
+<h2>Note d'accord</h2>
+<p class="sub">Joue la note pendant que la référence sonne, puis ajuste en tirant ou en enfonçant la tête de la flûte.</p>
+<div class="row"><button class="btn pri" id="flA">La 440</button><button class="btn pri" id="flBb">Si♭</button></div>
+</div>
+</section>
 <section id="p-basse" hidden>
 <div class="card">
 <h2>Accordeur</h2>
@@ -312,7 +329,7 @@ const saxT=(m,hold=.8)=>tone(m,{dur:.3,hold,type:'sawtooth',vol:.12,filter:1600}
 const bassT=m=>tone(m,{dur:1.6,type:'triangle',vol:.35});
 
 /* tabs */
-const TABS=['piano','saxophone','basse','partitions','progres','theorie'],tabHooks=[],THEME={piano:['#151515','#f0f0f0'],saxophone:['#c8902a','#c8902a'],basse:['#b3261e','#b3261e'],partitions:['#24527a','#24527a'],progres:['#2f6b45','#2f6b45'],theorie:['#5b3f8c','#5b3f8c']};
+const TABS=['piano','saxophone','flute','basse','partitions','progres','theorie'],tabHooks=[],THEME={piano:['#151515','#f0f0f0'],saxophone:['#c8902a','#c8902a'],flute:['#1d7372','#1d7372'],basse:['#b3261e','#b3261e'],partitions:['#24527a','#24527a'],progres:['#2f6b45','#2f6b45'],theorie:['#5b3f8c','#5b3f8c']};
 function show(t){if(!TABS.includes(t))t='piano';tabHooks.forEach(f=>f(t));document.body.dataset.tab=t;$('meta[name=theme-color]').content=THEME[t][matchMedia('(prefers-color-scheme: dark)').matches?1:0];$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));TABS.forEach(x=>$('#p-'+x).hidden=x!==t);store.set('tab',t)}
 $$('.tab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.t;show(b.dataset.t)});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
@@ -400,6 +417,26 @@ let sh='<thead><tr><th>Son réel · note écrite</th><th>Doigté</th></tr></thea
 for(let m=58;m<=90;m++){if(REG[m])sh+=`<tr class="reg"><td colspan="2">${REG[m]}</td></tr>`;sh+=`<tr class="n" data-m="${m}"><td><span class="big">${oname(m-9,true)}</span><br><span class="wr">Écrit : ${oname(m,[3,8,10].includes(m%12))}</span></td><td>${diagram(FING[m]).replace('role="img"',`role="img" aria-label="Doigté ${oname(m,false)}"`)}</td></tr>`}
 $('#sax').innerHTML=sh+'</tbody>';
 $('#sax').onclick=e=>{const r=e.target.closest('tr.n');if(r)saxT(+r.dataset.m-9)};
+
+/* flûte traversière : doigtés de base (Sol♯ fermé, patte d'Ut) */
+const FLB={60:'T L1 L2 L3 R1 R2 R3 C',61:'T L1 L2 L3 R1 R2 R3 Cs',62:'T L1 L2 L3 R1 R2 R3',63:'T L1 L2 L3 R1 R2 R3 Eb',64:'T L1 L2 L3 R1 R2 Eb',65:'T L1 L2 L3 R1 Eb',66:'T L1 L2 L3 R3 Eb',67:'T L1 L2 L3 Eb',68:'T L1 L2 L3 Gs Eb',69:'T L1 L2 Eb',70:'Tb L1 Eb',71:'T L1 Eb',72:'L1 Eb',73:'Eb',
+ 74:'T L2 L3 R1 R2 R3',75:'T L2 L3 R1 R2 R3 Eb',86:'T L2 L3 Eb',87:'T L1 L2 L3 Gs R1 R2 R3 Eb',88:'T L1 L2 R1 R2 Eb',89:'T L1 L3 R1 Eb',90:'T L1 L3 R3 Eb',91:'L1 L2 L3 Eb',92:'L2 L3 Gs Eb',93:'T L2 R1 Eb'};
+for(let m=76;m<=85;m++)FLB[m]=FLB[m-12];
+const flFing=m=>FLB[m]!=null?FLB[m].split(' ').filter(Boolean):null;
+function flSvg(keys,lab){const on=new Set(keys),k=x=>on.has(x),c=(x,y,r,p,t)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${p?'currentColor':'var(--card)'}" stroke="currentColor" stroke-width="${p?2:1.6}"${p?'':' stroke-opacity=".55"'}/>${t?`<text x="${x}" y="${y}" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="${p?'var(--card)':'currentColor'}" font-family="Archivo,sans-serif">${t}</text>`:''}`,
+ r=(x,y,w,hh,p,t,ty)=>`<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${Math.min(w,hh)/2}" fill="${p?'currentColor':'var(--card)'}" stroke="currentColor" stroke-width="${p?2:1.6}"${p?'':' stroke-opacity=".55"'}/><text x="${x+w/2}" y="${ty}" font-size="9" font-weight="${p?800:500}" text-anchor="middle" fill="currentColor" font-family="Archivo,sans-serif">${t}</text>`;
+ let s=`<svg class="fsvg" viewBox="0 0 270 66" role="img"${lab?` aria-label="${lab}"`:''}><line x1="8" y1="32" x2="262" y2="32" stroke="currentColor" stroke-width="1" opacity=".25"/>`;
+ s+=`<ellipse cx="18" cy="14" rx="9" ry="7" fill="${k('T')?'currentColor':'var(--card)'}" stroke="currentColor" stroke-width="${k('T')?2:1.6}"${k('T')?'':' stroke-opacity=".55"'}/><text x="18" y="14" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="${k('T')?'var(--card)':'currentColor'}" font-family="Archivo,sans-serif">P</text>`;
+ s+=`<ellipse cx="18" cy="30" rx="6" ry="4.5" fill="${k('Tb')?'currentColor':'var(--card)'}" stroke="currentColor" stroke-width="${k('Tb')?2:1.4}"${k('Tb')?'':' stroke-opacity=".55"'}/><text x="18" y="44" font-size="9" text-anchor="middle" fill="currentColor" font-family="Archivo,sans-serif" font-weight="${k('Tb')?800:500}">♭</text>`;
+ s+=c(44,32,11,k('L1'),'1')+c(70,32,11,k('L2'),'2')+c(96,32,11,k('L3'),'3')+r(108,46,22,8,k('Gs'),'Sol♯',64);
+ s+=`<line x1="128" y1="14" x2="128" y2="50" stroke="currentColor" stroke-dasharray="3 3" opacity=".45"/>`;
+ s+=c(152,32,11,k('R1'),'1')+c(178,32,11,k('R2'),'2')+c(204,32,11,k('R3'),'3')+r(216,46,20,8,k('Eb'),'Mi♭',64)+r(240,14,22,8,k('Cs'),'Do♯',10)+r(240,25,22,8,k('C'),'Do',43);
+ return s+'</svg>'}
+{let fh='<thead><tr><th>Note</th><th>Doigté</th></tr></thead><tbody>';const FREG={60:'1er registre — grave',74:'2e registre — médium (on souffle plus vite)',86:'3e registre — aigu'};
+ for(let m=60;m<=93;m++){if(FREG[m])fh+=`<tr class="reg"><td colspan="2">${FREG[m]}</td></tr>`;fh+=`<tr class="n" data-m="${m}"><td><span class="big">${oname(m,[3,8,10].includes(m%12))}</span></td><td>${flSvg(flFing(m),'Doigté '+oname(m,false))}</td></tr>`}
+ $('#flute').innerHTML=fh+'</tbody>';
+ $('#flute').onclick=e=>{const r=e.target.closest('tr.n');if(r)tone(+r.dataset.m,{dur:1.4,type:'sine',vol:.25,filter:3000})};
+ $('#flA').onclick=()=>tone(69,{dur:3,type:'sine',vol:.25});$('#flBb').onclick=()=>tone(70,{dur:3,type:'sine',vol:.25})}
 const TI=INST.slice(1);$('#saxInst').innerHTML=TI.map(([n],j)=>`<option value="${j}">${n}</option>`).join('');
 const drawSaxKeys=()=>{const o=TI[+$('#saxInst').value][1];$('#saxKeys').innerHTML=KEYS.map(k=>`<div class="tile">Morceau en ${k.name}<b>Tu joues en ${keyOf(k.pc+o).name}</b></div>`).join('')};
 $('#saxInst').onchange=drawSaxKeys;drawSaxKeys();
@@ -503,14 +540,14 @@ setBpm(met.bpm);drawBeats();
 
 /* ===== partitions : bibliothèque (IndexedDB) ===== */
 const ST={travailler:'À travailler',encours:'En cours',maitrise:'Maîtrisé ✓'},fmtDur=ms=>{const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min'};
-const INSTS=['Piano','Saxophone','Basse','Guitare','Chant','Autre'],KL={pdf:'PDF',image:'Image',xml:'MusicXML',mxl:'MusicXML'};
+const INSTS=['Piano','Saxophone','Flûte','Basse','Guitare','Chant','Autre'],KL={pdf:'PDF',image:'Image',xml:'MusicXML',mxl:'MusicXML'};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P={db:null,list:[],filter:'Toutes',urls:[],thumbing:false};
 function idb(){return P.db||(P.db=new Promise((res,rej)=>{const r=indexedDB.open('musique',1);r.onupgradeneeded=()=>r.result.createObjectStore('partitions',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 async function tx(mode,fn){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('partitions',mode),r=fn(t.objectStore('partitions'));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)})}
 const dbAll=()=>tx('readonly',s=>s.getAll()),dbGet=id=>tx('readonly',s=>s.get(id)),dbPut=(o,quiet)=>{if(!quiet){o.maj=Date.now();modif()}return tx('readwrite',s=>s.put(o))},dbDel=(id,quiet)=>{if(!quiet)tomb('partitions',id);return tx('readwrite',s=>s.delete(id))};
 function kindOf(f){const n=(f.name||'').toLowerCase(),t=f.type||'';if(t==='application/pdf'||n.endsWith('.pdf'))return'pdf';if(t.startsWith('image/')||/\.(jpe?g|png|gif|webp|bmp|avif)$/.test(n))return'image';if(n.endsWith('.mxl')||t==='application/vnd.recordare.musicxml')return'mxl';if(/\.(musicxml|xml)$/.test(n)||t.includes('musicxml'))return'xml';return null}
-const guessInst=n=>/sax/i.test(n)?'Saxophone':/bass|basse/i.test(n)?'Basse':/piano|clavier|keys/i.test(n)?'Piano':/guitar|guitare/i.test(n)?'Guitare':/chant|voice|voix|vocal|lead ?sheet/i.test(n)?'Chant':(P.filter!=='Toutes'?P.filter:'Autre');
+const guessInst=n=>/sax/i.test(n)?'Saxophone':/fl[uû]te/i.test(n)?'Flûte':/bass|basse/i.test(n)?'Basse':/piano|clavier|keys/i.test(n)?'Piano':/guitar|guitare/i.test(n)?'Guitare':/chant|voice|voix|vocal|lead ?sheet/i.test(n)?'Chant':(P.filter!=='Toutes'?P.filter:'Autre');
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pMsg=t=>{$('#pMsg').textContent=t};
 async function addFiles(files,{open=false}={}){const bad=[],added=[];
@@ -577,7 +614,7 @@ $('#instBtn').onclick=async()=>{if(!instEvt)return;instEvt.prompt();try{await in
 addEventListener('appinstalled',()=>{$('#instBtn').hidden=true;instEvt=null});
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
-window.MA={$,$$,A,tone,piano,detect,store,opts,esc,dec,LET,ACC,KEYS,keyOf,spell,SC,SCG,scOpts,CH,SH,FL,show,tabHooks,met,setBpm,metStart,metStop,click,drawBeats,osmdLib,scoresAll:dbAll,fmtDur,ST,dbGet,dbPut,pMsg,renderLib,pdfjs,pdfOpts,addFiles,dbDel,tomb,modif,SYNCK};
+window.MA={flFing,flSvg,$,$$,A,tone,piano,detect,store,opts,esc,dec,LET,ACC,KEYS,keyOf,spell,SC,SCG,scOpts,CH,SH,FL,show,tabHooks,met,setBpm,metStart,metStop,click,drawBeats,osmdLib,scoresAll:dbAll,fmtDur,ST,dbGet,dbPut,pMsg,renderLib,pdfjs,pdfOpts,addFiles,dbDel,tomb,modif,SYNCK};
 }
 </script>
 <script src="liseuse.js"></script>
